@@ -823,9 +823,10 @@
   const state = { list: [], activeId: null, cur: 0 };
   function load() {
     try {
-      const raw = ls.get(LS_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw);
+      let saved = null; const raw = ls.get(LS_KEY);
+      if (raw) saved = JSON.parse(raw);
+      if (idbRaw && idbRaw.full && (!saved || idbRaw.ts >= (saved.ts || 0))) saved = JSON.parse(idbRaw.full);
+      {
         if (saved && Array.isArray(saved.list)) {
           state.list = saved.list.map(c => normCarousel(c)).filter(Boolean)
             .map((c, i) => Object.assign(c, { id: saved.list[i].id || c.id, createdAt: saved.list[i].createdAt || c.createdAt, isExample: !!saved.list[i].isExample }));
@@ -840,10 +841,39 @@
     }
     if (!state.list.find(c => c.id === state.activeId)) state.activeId = state.list[0].id;
   }
+  // ─── Gaveta grande (IndexedDB): guarda os carrosséis completos, com fotos. O localStorage (limite ~5 MB para o
+  //     endereço inteiro, dividido com os outros apps) fica só com uma cópia leve, sem as fotos. ───
+  const gaveta = {
+    db: null,
+    open() { return new Promise((res, rej) => { if (this.db) return res(this.db); if (!window.indexedDB) return rej(new Error('sem IndexedDB')); const r = indexedDB.open('dan_editorial', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { this.db = r.result; res(this.db); }; r.onerror = () => rej(r.error); }); },
+    async get(k) { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+    async set(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(true); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); }
+  };
+  let idbRaw = null, idbOk = null, idbTimer = null, idbPend = null, idbBusy = false;
+  function idbBuscaEstado() {
+    const t = new Promise(res => setTimeout(res, 2500));
+    return Promise.race([gaveta.get('state').then(r => { idbRaw = r || null; }).catch(() => {}), t]);
+  }
+  function leveJson(obj) { return JSON.stringify(obj, (k, v) => (typeof v === 'string' && v.length > 3000 && v.startsWith('data:')) ? '' : v); }
+  async function gravaIdb() {
+    if (idbBusy || !idbPend) return; idbBusy = true;
+    const p = idbPend; idbPend = null;
+    try {
+      await gaveta.set('state', { ts: p.ts, full: p.full });
+      idbOk = true;
+      ls.set(LS_KEY, leveJson({ list: p.obj.list, activeId: p.obj.activeId, ts: p.ts, leve: true }));
+    } catch (e) {
+      idbOk = false;
+      if (!ls.set(LS_KEY, p.full)) toast('A memória do navegador encheu. Apague carrosséis antigos ou abra Ajustes do navegador > dados do site.');
+    }
+    idbBusy = false;
+    if (idbPend) gravaIdb();
+  }
   function persist() {
-    const ok = ls.set(LS_KEY, JSON.stringify({ list: state.list, activeId: state.activeId }));
-    if (!ok) toast('A memória do navegador encheu. Apague carrosséis antigos para salvar as fotos.');
-    return ok;
+    const obj = { list: state.list, activeId: state.activeId };
+    const ts = Date.now(), full = JSON.stringify(Object.assign({ ts }, obj));
+    idbPend = { ts, full, obj }; clearTimeout(idbTimer); idbTimer = setTimeout(gravaIdb, 250);
+    return true;
   }
   const active = () => state.list.find(c => c.id === state.activeId) || state.list[0];
   const slide = () => active().slides[state.cur];
@@ -5772,8 +5802,10 @@ Responda só com JSON válido: {"sugestoes":[{"slide":1,"ideia":"...","busca":".
     } catch (e) { toast('Não consegui abrir o carrossel deste link.'); }
   }
 
-  // Boot
+  // Boot (espera um instante pela gaveta grande para não mostrar a cópia leve)
+  idbBuscaEstado().then(() => {
   load();
+  if ((ls.get(LS_KEY) || '').length > 300000) persist(); /* migra o que ainda está inteiro no localStorage */
   initAvatar();
   render(); updateUI();
   const fontsReady = Promise.all([
@@ -5786,6 +5818,7 @@ Responda só com JSON válido: {"sugestoes":[{"slide":1,"ideia":"...","busca":".
   initSample();
   initDownloads();
   receberDoLink();
+  });
 })();
 </script>
 <script>

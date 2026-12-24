@@ -8,112 +8,243 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
-<meta name="theme-color" content="#120E0A">
+<meta name="theme-color" content="#0E0B08">
 <style>
 @font-face{font-family:"BSC";src:url(assets/bsc-400.woff2) format("woff2");font-weight:400;font-display:block}
 @font-face{font-family:"BSC";src:url(assets/bsc-700.woff2) format("woff2");font-weight:700;font-display:block}
-:root{--bg:#0E0B08;--card:#18130E;--line:#2C241B;--tx:#F3E9DC;--mut:#A8998A;--acc:#FBA122;--acc2:#FFCF8E;--err:#FF6B57}
-*{box-sizing:border-box}
+:root{--bg:#0E0B08;--card:#1B150F;--card2:#221A12;--line:#30261B;--tx:#F5ECE0;--mut:#A3937F;--acc:#FBA122;--acc2:#FFCF8E;--err:#FF6B57;--grad:linear-gradient(90deg,#FFCF8E,#FBA122)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 "BSC",system-ui,sans-serif}
-body{padding:max(16px,env(safe-area-inset-top)) 14px 120px}
-h1{font-size:22px;margin:4px 0 2px;font-weight:700;letter-spacing:.01em}
-h1 b{background:linear-gradient(90deg,var(--acc2),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
-.wrap{max-width:1180px;margin:0 auto}
-.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-.box h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 10px;font-weight:700}
-textarea{width:100%;background:#0B0907;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.45 ui-monospace,Menlo,monospace;resize:vertical}
-textarea.txt{font:16px/1.45 "BSC",system-ui,sans-serif;min-height:110px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,.btn{appearance:none;border:1px solid var(--line);background:#231B13;color:var(--tx);border-radius:999px;padding:9px 15px;font:600 15px "BSC",system-ui;cursor:pointer;display:inline-flex;gap:6px;align-items:center;text-decoration:none}
-button.pri{background:linear-gradient(90deg,var(--acc2),var(--acc));color:#1A1006;border:0;font-weight:700}
-button.on{border-color:var(--acc);color:var(--acc2)}
-button:disabled{opacity:.45}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:transparent;padding:8px 12px}
-.seg button.on{background:#3A2A17;color:var(--acc2)}
-.msg{font-size:14px;color:var(--mut);margin-top:8px;min-height:1em}
-.msg.err{color:var(--err)}
-#slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.sl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
-.sl canvas{width:100%;height:auto;border-radius:8px;display:block;background:#000;touch-action:none}
-.sl .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
-.badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
-.badge.err{border-color:var(--err);color:var(--err)}
-.badge.ok{border-color:#4D3A22;color:var(--acc2)}
-.sl .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.sl .ctl button{padding:6px 11px;font-size:14px}
-.sl select{background:#231B13;color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font:600 14px "BSC"}
-input[type=range]{accent-color:var(--acc);width:110px}
-.dock{position:fixed;left:0;right:0;bottom:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:rgba(14,11,8,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;z-index:5}
-.hint{font-size:13px;color:var(--mut)}
-code{background:#0B0907;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:13px}
-.legenda{min-height:120px}
-#ver{position:fixed;inset:0;background:#000;z-index:9;overflow:auto;display:none;padding:14px}
-#ver img{width:100%;max-width:540px;display:block;margin:0 auto 14px;border-radius:6px}
-#ver .fechar{position:sticky;top:0;margin:0 auto 12px;display:flex}
+body{padding:0 0 calc(84px + env(safe-area-inset-bottom));overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{appearance:none;font:600 15px "BSC",system-ui;color:var(--tx);cursor:pointer}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Motor <b>D27</b> · Carrossel</h1>
-  <p class="sub"><span id="versao" style="opacity:.6">v1.1 · </span>Cole o JSON do ChatGPT, ponha as fotos e baixe. Diagramação automática com quebras equilibradas.</p>
 
-  <div class="box">
-    <h2>1 · JSON do carrossel</h2>
-    <textarea id="json" rows="6" placeholder='{"carrossel": {"fundo": "escuro", "slides": [{"texto": "Primeira frase com ==destaque== e **negrito**."}], "legenda": "..."}}'></textarea>
-    <div class="row" style="margin-top:8px">
-      <button class="pri" id="aplicar">Gerar carrossel</button>
-      <button id="colar">Colar</button>
-      <button id="exemplo">Exemplo</button>
+<style>
+.topo{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(14,11,8,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.marca{display:flex;align-items:center;gap:10px;flex:1}
+.logo{width:34px;height:34px;border-radius:10px;background:#120E0A;border:1px solid var(--line);display:grid;place-items:center;position:relative;overflow:hidden}
+.logo::before{content:"";position:absolute;width:5px;height:26px;border-radius:9px;background:#FFF0D7;box-shadow:0 0 10px 3px #FB9A1E,0 0 22px 6px rgba(251,154,30,.5)}
+.marca b{font-size:19px;letter-spacing:.01em}
+.marca small{display:block;color:var(--mut);font-size:12px;margin-top:-3px}
+.chip{font-size:12px;color:var(--acc2);border:1px solid #4A3820;border-radius:999px;padding:3px 9px}
+.tela{display:none;max-width:1100px;margin:0 auto;padding:16px}
+.tela.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 4px;font-weight:700}
+.card p.d{color:var(--mut);font-size:14px;margin:0 0 12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--card2)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--grad);color:#1A1006;border:0;font-weight:700}
+.btn.fan{border-color:#4A3820;color:var(--acc2)}
+.btn.sm{min-height:38px;padding:0 13px;font-size:14px}
+.btn:disabled{opacity:.4}
+.lin{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+textarea{width:100%;background:#0B0806;color:var(--tx);border:1px solid var(--line);border-radius:14px;padding:12px;font:15px/1.5 ui-monospace,Menlo,monospace;resize:vertical;outline:none}
+textarea:focus{border-color:#5A4224}
+textarea.txt{font:17px/1.55 "BSC",system-ui,sans-serif;min-height:150px}
+.msg{font-size:14px;color:var(--mut);margin-top:10px;min-height:1.2em}
+.msg.err{color:var(--err)}
+.msg.ok{color:var(--acc2)}
+.seg{display:flex;background:#0B0806;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;overflow-x:auto}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;min-height:38px;padding:0 12px;white-space:nowrap;color:var(--mut)}
+.seg button.on{background:var(--card2);color:var(--acc2);box-shadow:inset 0 0 0 1px #4A3820}
+.vazio{text-align:center;padding:48px 16px;color:var(--mut)}
+.vazio b{display:block;color:var(--tx);font-size:20px;margin-bottom:6px}
+</style>
+
+<header class="topo">
+  <div class="marca"><div class="logo"></div><div><b>Motor D27</b><small>Carrossel · @danielbarboza.pro</small></div></div>
+  <span class="chip" id="versao">v1.2</span>
+</header>
+
+<!-- ============ CRIAR ============ -->
+<section class="tela on" id="t-criar">
+  <div class="card">
+    <h2>Colar o JSON do ChatGPT</h2>
+    <p class="d">Cole o bloco que o ChatGPT gerou. O Motor monta os slides, as quebras de linha e as setas.</p>
+    <textarea id="json" rows="8" placeholder='{"carrossel": {"slides": [{"texto": "Frase com ==destaque== e **negrito**."}]}}'></textarea>
+    <div class="lin" style="margin-top:10px">
+      <button class="btn pri" id="aplicar"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Gerar carrossel</button>
+      <button class="btn" id="colar"><svg class="ic" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>Colar e gerar</button>
+      <button class="btn" id="exemplo">Exemplo</button>
     </div>
     <div class="msg" id="msg"></div>
   </div>
+  <div class="card">
+    <h2>Guia para o ChatGPT</h2>
+    <p class="d">Copie e cole nas instruções do ChatGPT para ele escrever no formato certo.</p>
+    <button class="btn fan" id="copiaGuia"><svg class="ic" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar guia do JSON</button>
+    <span class="msg" id="msgGuia"></span>
+  </div>
+</section>
 
-  <div class="box">
-    <h2>2 · Fundo</h2>
-    <div class="row">
-      <div class="seg" id="fundos">
-        <button data-f="escuro">Escuro</button><button data-f="marrom">Marrom</button><button data-f="claro">Claro</button><button data-f="alternado">Alternar</button>
+<!-- ============ SLIDES ============ -->
+<style>
+.tira{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity}
+.mini{flex:none;width:78px;scroll-snap-align:start;border:2px solid transparent;border-radius:10px;padding:0;background:none;position:relative}
+.mini canvas{width:100%;display:block;border-radius:8px}
+.mini.on{border-color:var(--acc)}
+.mini span{position:absolute;left:5px;top:4px;font-size:11px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:0 5px}
+.mini.add{border:1px dashed var(--line);display:grid;place-items:center;aspect-ratio:3/4;color:var(--mut);font-size:26px}
+.edit{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.edit{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}.prev{position:sticky;top:76px}}
+.prev canvas{width:100%;height:auto;display:block;border-radius:14px;background:#000;touch-action:none;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.prevbar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+.badge{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.badge.err{border-color:var(--err);color:var(--err)}
+.badge.ok{border-color:#4A3820;color:var(--acc2)}
+.ferr{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.ferr button{min-height:40px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--card2)}
+.ferr .b{font-weight:700}
+.ferr .c{border-color:#4A3820}
+.ferr i{font-style:normal;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ferr .bc{font-weight:700;border-color:#4A3820}
+.hint{font-size:13px;color:var(--mut)}
+.sld{display:grid;grid-template-columns:86px minmax(0,1fr) 48px;gap:10px;align-items:center;margin:6px 0}
+.sld label{font-size:14px;color:var(--mut)}
+.sld output{font-size:13px;color:var(--mut);text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#FFCF8E,#FBA122) 0/var(--p,50%) 100% no-repeat,#2E241A}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#FFF3E2;margin-top:-10px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:#2E241A}
+input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:#FBA122}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#FFF3E2}
+.acoes{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4;display:grid;grid-template-columns:1.3fr 1.2fr .8fr;gap:6px;padding:8px;margin:6px 0 0;background:rgba(21,16,9,.94);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px}
+.acoes .btn{min-height:42px;padding:0 10px;font-size:14px}
+</style>
+<section class="tela" id="t-slides">
+  <div id="semCarrossel" class="vazio"><b>Nenhum carrossel ainda</b>Cole um JSON na aba Criar.</div>
+  <div id="comCarrossel" style="display:none">
+    <div class="tira" id="tira"></div>
+    <div class="edit">
+      <div class="prev">
+        <canvas id="cv" width="1080" height="1440"></canvas>
+        <div class="prevbar"><span class="hint" id="nSlide"></span><span class="badge" id="badge"></span></div>
       </div>
-      <span class="hint">Cada slide também pode trocar o fundo sozinho.</span>
+      <div>
+        <div class="card">
+          <h2>Texto</h2>
+          <p class="d">Selecione as palavras (ou toque numa palavra) e escolha o estilo. Linha em branco = novo parágrafo.</p>
+          <div class="ferr">
+            <button class="b" data-m="b">Negrito</button>
+            <button class="c" data-m="c"><i>Amarelo</i></button>
+            <button class="bc" data-m="bc"><i>Amarelo</i> + negrito</button>
+            <button data-m="x">Limpar</button>
+          </div>
+          <textarea class="txt" id="txt"></textarea>
+        </div>
+        <div class="card">
+          <h2>Fundo deste slide</h2>
+          <div class="seg" id="segFundoSlide" style="margin-top:8px"><button data-f="">Padrão</button><button data-f="escuro">Escuro</button><button data-f="marrom">Marrom</button><button data-f="claro">Claro</button></div>
+        </div>
+        <div class="card" id="cardFoto">
+          <h2>Foto</h2>
+          <p class="d" id="fotoNota"></p>
+          <div class="lin" style="margin-bottom:8px">
+            <button class="btn sm fan" id="pFoto"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg><span>Pôr foto</span></button>
+            <button class="btn sm" id="tFoto">Sem foto</button>
+          </div>
+          <div id="ctlFoto">
+            <div class="sld"><label>Zoom</label><input type="range" id="rZoom" min="1" max="3" step="0.01"><output id="oZoom"></output></div>
+            <div class="sld"><label>Horizontal</label><input type="range" id="rX" min="0" max="1" step="0.005"><output id="oX"></output></div>
+            <div class="sld"><label>Vertical</label><input type="range" id="rY" min="0" max="1" step="0.005"><output id="oY"></output></div>
+            <div class="sld"><label>Altura</label><input type="range" id="rAlt" min="0.42" max="0.8" step="0.01"><output id="oAlt"></output></div>
+            <div class="sld"><label>Cantos</label><input type="range" id="rRaio" min="0" max="60" step="1"><output id="oRaio"></output></div>
+            <button class="btn sm" id="fotoReset">Centralizar</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Slide</h2>
+          <div class="lin">
+            <button class="btn sm" id="mvE">← Mover</button><button class="btn sm" id="mvD">Mover →</button>
+            <button class="btn sm" id="dup">Duplicar</button><button class="btn sm" id="del" style="color:var(--err)">Apagar</button>
+            <button class="btn sm" id="baixa1">↓ Baixar este</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="row" style="margin-top:10px">
-      <div class="seg" id="idents"><button data-i="cargo">Comunicação &amp; Criatividade</button><button data-i="nome">Daniel Barboza</button></div>
-      <span class="hint">Identificação nos fundos escuros. No claro vai sempre “Daniel Barboza”.</span>
+    <div class="acoes">
+      <button class="btn pri" id="baixarTodos">↓ Baixar todos</button>
+      <button class="btn" id="compartilhar"><svg class="ic" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Compartilhar</button>
+      <button class="btn" id="verTodas">Ver</button>
     </div>
   </div>
+</section>
 
-  <div id="slides"></div>
-
-  <div class="box" id="boxLeg" style="margin-top:14px;display:none">
-    <h2>Legenda</h2>
-    <textarea id="legenda" class="txt legenda"></textarea>
-    <div class="row" style="margin-top:8px"><button id="copiarLeg">Copiar legenda</button><span class="msg" id="msgLeg"></span></div>
+<!-- ============ LEGENDA ============ -->
+<section class="tela" id="t-legenda">
+  <div class="card">
+    <h2>Legenda do post</h2>
+    <p class="d">Vem do JSON. Pode editar aqui.</p>
+    <textarea id="legenda" class="txt" style="min-height:260px"></textarea>
+    <div class="lin" style="margin-top:10px"><button class="btn pri" id="copiarLeg">Copiar legenda</button><span class="msg" id="msgLeg"></span></div>
+    <p class="hint" id="contaLeg"></p>
   </div>
-</div>
+</section>
 
-<div class="dock" id="dock" style="display:none">
-  <button class="pri" id="baixarTodos">↓ Baixar todos</button>
-  <button id="compartilhar">Compartilhar</button>
-  <button id="verTodas">Ver todas</button>
-</div>
-<div id="ver"><button class="fechar pri" id="fecharVer">Fechar · toque e segure para salvar</button><div id="verImgs"></div></div>
+<!-- ============ AJUSTES ============ -->
+<section class="tela" id="t-ajustes">
+  <div class="card">
+    <h2>Fundo do carrossel</h2>
+    <div class="seg" id="segFundo" style="margin-top:8px"><button data-f="escuro">Escuro</button><button data-f="marrom">Marrom</button><button data-f="claro">Claro</button><button data-f="alternado">Alternar</button></div>
+  </div>
+  <div class="card">
+    <h2>Identificação nos fundos escuros</h2>
+    <p class="d">No fundo claro vai sempre "Daniel Barboza".</p>
+    <div class="seg" id="segIdent"><button data-i="nome">Daniel Barboza</button><button data-i="cargo">Comunicação &amp; Criatividade</button></div>
+  </div>
+  <div class="card">
+    <h2>Texto</h2>
+    <div class="sld"><label>Entrelinha</label><input type="range" id="rLH" min="1.2" max="1.7" step="0.01"><output id="oLH"></output></div>
+    <div class="sld"><label>Tamanho</label><input type="range" id="rTam" min="38" max="52" step="1"><output id="oTam"></output></div>
+    <div class="sld"><label>Parágrafo</label><input type="range" id="rPar" min="0.4" max="1.2" step="0.05"><output id="oPar"></output></div>
+    <button class="btn sm" id="padraoTxt">Voltar ao padrão do Canva</button>
+  </div>
+  <div class="card">
+    <h2>Aplicativo</h2>
+    <p class="d" id="infoApp"></p>
+    <button class="btn" id="atualizar"><svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Procurar atualização</span></button>
+  </div>
+</section>
+
+<!-- ============ MENU ============ -->
+<style>
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(14,11,8,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.menu button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:56px;color:var(--mut);font-size:12px;font-weight:600;position:relative}
+.menu button .ic{width:24px;height:24px}
+.menu button.on{color:var(--acc2)}
+.menu button.on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:3px;background:var(--grad)}
+.menu .n{position:absolute;top:4px;left:calc(50% + 8px);font-size:10px;background:var(--acc);color:#1A1006;border-radius:9px;padding:0 5px;font-weight:700}
+#ver{position:fixed;inset:0;background:#000;z-index:9;overflow:auto;display:none;padding:14px}
+#ver img{width:100%;max-width:540px;display:block;margin:0 auto 14px;border-radius:8px}
+#ver .btn{position:sticky;top:0;margin:0 auto 12px;display:flex}
+</style>
+<nav class="menu" id="menu">
+  <button data-t="criar" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Criar</button>
+  <button data-t="slides"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="16" rx="2"/><path d="M20 7v10"/></svg>Slides<span class="n" id="nMenu" hidden></span></button>
+  <button data-t="legenda"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h10"/></svg>Legenda</button>
+  <button data-t="ajustes"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
+</nav>
+<div id="ver"><button class="btn pri" id="fecharVer">Fechar · toque e segure para salvar</button><div id="verImgs"></div></div>
 <input type="file" id="arquivo" accept="image/*" hidden>
 
 <script>
 'use strict';
+{
+const VERSAO = 'v1.2';
 /* =========================================================
-   Motor D27 — carrossel 1080×1440 no modelo do Canva
+   Motor D27 — carrossel 1080×1440 (3:4, formato novo do Instagram)
    ========================================================= */
 const W = 1080, H = 1440;
-const MX = 100;            // margem esquerda (Canva: 46/496)
-const BOX = 880;           // largura da caixa de texto
-const FONT = '"BSC"';
-const BASE = 44, MIN = 37; // tamanho do corpo (px) e mínimo permitido
-const LH = 1.42;           // entrelinha
-const PERFIL = {escuro:{img:'perfil-escuro', ax:20, ay:77}, claro:{img:'perfil-claro', ax:1, ay:1}};
-const AV = 98;             // diâmetro do avatar
+const MX = 100, BOX = 880, FONT = '"BSC"';
+const PADRAO = {tam:44, lh:1.42, par:1};          // medido nos prints do Canva
+const MINF = 37;
+const PERFIL = {escuro:{ax:20, ay:77}, claro:{ax:1, ay:1}};
+const AV = 98;
 const TEMA = {
   escuro:{bg:'bg-escuro', tx:'#FFEFDF', bold:'#FFFFFF', g:['#FFCF8E','#FBA122'], perfil:'escuro', seta:'seta-escuro', leg:'legenda-escuro', ph:'#231C15', phTx:'#8C7D6C'},
   marrom:{bg:'bg-marrom', tx:'#FFEFDF', bold:'#FFFFFF', g:['#FFCF8E','#FBA122'], perfil:'escuro', seta:'seta-escuro', leg:'legenda-escuro', ph:'#2E2720', phTx:'#958676'},
@@ -121,34 +252,41 @@ const TEMA = {
 };
 const FRACAS = new Set('a à ao aos as às o os e é de da das do dos em na nas no nos num numa um uma uns umas para pra pro por pela pelo pelas pelos com sem que se sua seu suas seus meu minha te me lhe nem ou mas como mais muito já até sobre entre isso esse essa este esta'.split(' '));
 
-/* ---------- imagens ---------- */
+/* ---------- fontes e imagens: tudo carregado antes de medir ---------- */
 const IMG = {};
+const MC = document.createElement('canvas').getContext('2d');
+const CACHE = new Map();
 function carrega(n){ return new Promise(r=>{ const i=new Image(); i.onload=()=>{IMG[n]=i;r()}; i.onerror=()=>r(); i.src='assets/'+n+(n.startsWith('bg')?'.webp':'.png'); }); }
-const prontos = Promise.all(['bg-escuro','bg-marrom','bg-claro','perfil-escuro','perfil-escuro-nome','perfil-claro','seta-escuro','seta-claro','legenda-escuro','legenda-claro'].map(carrega))
-  .then(()=>Promise.all([document.fonts.load('400 44px "BSC"'),document.fonts.load('700 44px "BSC"')]));
+async function fontes(){
+  try{
+    const f4=new FontFace('BSC','url(assets/bsc-400.woff2)',{weight:'400'}), f7=new FontFace('BSC','url(assets/bsc-700.woff2)',{weight:'700'});
+    await Promise.all([f4.load(),f7.load()]); document.fonts.add(f4); document.fonts.add(f7);
+  }catch(e){}
+  try{ await Promise.all([document.fonts.load('400 44px "BSC"'),document.fonts.load('700 44px "BSC"')]); await document.fonts.ready; }catch(e){}
+}
+const prontos = Promise.all([fontes(), ...['bg-escuro','bg-marrom','bg-claro','perfil-escuro','perfil-escuro-nome','perfil-claro','seta-escuro','seta-claro','legenda-escuro','legenda-claro'].map(carrega)])
+  .then(()=>CACHE.clear());
 
 /* ---------- estado ---------- */
-let C = null; // {fundo, slides:[{texto, fundo, foto(bool), nota, fx, fy, zoom}], legenda}
-const FOTOS = {}; // id -> HTMLImageElement
+let C = null, atual = 0;
+const FOTOS = {};
 const K = 'd27_carrossel_v1';
-function salva(){ try{ localStorage.setItem(K, JSON.stringify(C)); }catch(e){} }
-
-/* ---------- IndexedDB para fotos ---------- */
+function salva(){ try{ const c={...C, slides:C.slides.map(({_foto,_mini,...s})=>s)}; localStorage.setItem(K, JSON.stringify(c)); }catch(e){} }
 const db = new Promise(res=>{ try{ const r=indexedDB.open('d27',1); r.onupgradeneeded=()=>r.result.createObjectStore('fotos'); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null);}catch(e){res(null)} });
-async function fotoPut(id, blob){ const d=await db; if(!d) return; d.transaction('fotos','readwrite').objectStore('fotos').put(blob,id); }
+async function fotoPut(id,b){ const d=await db; if(d) d.transaction('fotos','readwrite').objectStore('fotos').put(b,id); }
 async function fotoGet(id){ const d=await db; if(!d) return null; return new Promise(r=>{ const q=d.transaction('fotos').objectStore('fotos').get(id); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); }); }
-async function fotoDel(id){ const d=await db; if(!d) return; d.transaction('fotos','readwrite').objectStore('fotos').delete(id); }
-function blobImg(b){ return new Promise(r=>{ const u=URL.createObjectURL(b); const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=u; }); }
+async function fotoDel(id){ const d=await db; if(d) d.transaction('fotos','readwrite').objectStore('fotos').delete(id); }
+function blobImg(b){ return new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=URL.createObjectURL(b); }); }
+const cfg = () => ({tam:C?.tam ?? PADRAO.tam, lh:C?.lh ?? PADRAO.lh, par:C?.par ?? PADRAO.par});
 
 /* =========================================================
-   1. Leitura do JSON (tolerante)
+   1. Leitura do JSON (aceita vários jeitos de marcar)
    ========================================================= */
 function extraiJSON(t){
   t = String(t||'').trim();
   const f = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (f) t = f[1].trim();
-  const i = t.search(/[\[{]/); if (i < 0) throw new Error('Não achei nenhum JSON no texto.');
+  const i = t.search(/[\[{]/); if (i < 0) throw new Error('não achei nenhum JSON no texto.');
   t = t.slice(i);
-  // corta lixo depois do fim
   let prof=0, str=false, esc=false, fim=-1;
   for (let k=0;k<t.length;k++){ const ch=t[k];
     if (str){ if(esc) esc=false; else if(ch==='\\') esc=true; else if(ch==='"') str=false; continue; }
@@ -157,40 +295,68 @@ function extraiJSON(t){
   t = t.replace(/[“”]/g,'"').replace(/,\s*([}\]])/g,'$1');
   return JSON.parse(t);
 }
+const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function marca(texto, lista, abre, fecha){
+  if (!lista) return texto;
+  if (typeof lista==='string') lista=[lista];
   if (!Array.isArray(lista)) return texto;
-  for (const d of lista){ if(!d) continue; const esc=String(d).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-    const re = new RegExp('(?<![=*])('+esc+')(?![=*])','i'); texto = texto.replace(re, abre+'$1'+fecha); }
+  for (const d of lista){ if(!d) continue;
+    const alvo = semAcento(String(d)), base = semAcento(texto);
+    const p = base.indexOf(alvo); if (p<0) continue;
+    texto = texto.slice(0,p) + abre + texto.slice(p, p+alvo.length) + fecha + texto.slice(p+alvo.length);
+  }
   return texto;
 }
+function padronizaMarcas(t){
+  return t
+    .replace(/<\/?(b|strong)>/gi,'**')
+    .replace(/<(mark|em|i|cor|destaque|amarelo|span[^>]*)>([\s\S]*?)<\/(mark|em|i|cor|destaque|amarelo|span)>/gi,'==$2==')
+    .replace(/\[(cor|destaque|amarelo)\]([\s\S]*?)\[\/(cor|destaque|amarelo)\]/gi,'==$2==')
+    .replace(/\{\{([\s\S]*?)\}\}/g,'==$1==')
+    .replace(/__([^_\n]+)__/g,'**$1**')
+    .replace(/\\n/g,'\n');
+}
+function campo(o, nomes){ for (const n of nomes) if (o[n]!=null) return o[n]; return null; }
+function novoSlide(x){ return Object.assign({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), texto:'', fundo:null, foto:false, nota:'', fx:.5, fy:.5, zoom:1, alt:.62, raio:18}, x); }
 function normaliza(j){
   let c = j;
   if (c.carrossel) c = c.carrossel;
   else if (Array.isArray(c.carrosseis)) c = c.carrosseis[0];
-  else if (Array.isArray(c) && c.length && (c[0].slides)) c = c[0];
+  else if (Array.isArray(c) && c.length && c[0].slides) c = c[0];
   else if (Array.isArray(c)) c = {slides:c};
-  if (!c || !Array.isArray(c.slides) || !c.slides.length) throw new Error('O JSON precisa ter uma lista "slides".');
+  if (!c || !Array.isArray(c.slides) || !c.slides.length) throw new Error('o JSON precisa ter uma lista "slides".');
   const fundo = ['escuro','marrom','claro','alternado'].includes(c.fundo) ? c.fundo : 'escuro';
-  const slides = c.slides.map((s,i)=>{
+  const slides = c.slides.map(s=>{
     if (typeof s === 'string') s = {texto:s};
-    let t = Array.isArray(s.texto) ? s.texto.join('\n\n') : String(s.texto ?? s.text ?? '');
-    t = t.replace(/\r/g,'').replace(/__([^_]+)__/g,'**$1**');
-    t = marca(t, s.destaques, '==','==');
-    t = marca(t, s.negritos, '**','**');
-    const foto = !!(s.foto || s.imagem || s.tipo==='foto');
-    return { id:'s'+Date.now().toString(36)+i, texto:t, fundo: ['escuro','marrom','claro'].includes(s.fundo)?s.fundo:null,
-      foto, nota: typeof s.foto==='string'?s.foto:(s.tema||s.imgSuggestion||''), fx:.5, fy:.5, zoom:1 };
+    let t = campo(s,['texto','text','conteudo','copy','corpo']);
+    if (Array.isArray(t)) t = t.join('\n\n');
+    if (t==null){ const tt=campo(s,['titulo','title']); const cc=campo(s,['subtitulo','subtexto','descricao']); t=[tt?('**'+tt+'**'):'', cc||''].filter(Boolean).join('\n\n'); }
+    t = padronizaMarcas(String(t||'').replace(/\r/g,''));
+    t = marca(t, campo(s,['destaques','destaque','cores','colorido','coloridos','amarelo','highlights','highlight']), '==','==');
+    t = marca(t, campo(s,['negritos','negrito','bold','fortes']), '**','**');
+    const fc = campo(s,['foto','imagem','image','photo']);
+    return novoSlide({ texto:t, fundo: ['escuro','marrom','claro'].includes(s.fundo)?s.fundo:null,
+      foto: !!(fc || s.tipo==='foto' || s.tipo==='imagem'), nota: typeof fc==='string'?fc:(s.tema||s.imgSuggestion||s.imgBusca||'') });
   });
-  const ident = /nome|daniel/i.test(c.identificacao||'') ? 'nome' : 'cargo';
-  return { titulo: c.titulo||c.title||'', fundo, ident, slides, legenda: String(c.legenda||'') };
+  const ident = /cargo|comunica/i.test(c.identificacao||'') ? 'cargo' : 'nome';
+  return { titulo: c.titulo||c.title||'', fundo, ident, slides, legenda: String(c.legenda||c.caption||'') };
 }
 
 /* =========================================================
    2. Texto marcado -> palavras com estilos
-      **negrito**  ==colorido==  ==**colorido e negrito**==
+      **negrito**  ==amarelo==  ==**amarelo e negrito**==
    ========================================================= */
+function costura(txt){
+  let b=false, c=false, out='';
+  for (let i=0;i<txt.length;i++){
+    if (txt.startsWith('**',i)){ b=!b; out+='**'; i++; continue; }
+    if (txt.startsWith('==',i)){ c=!c; out+='=='; i++; continue; }
+    if (txt[i]==='\n'){ out += (b?'**':'')+(c?'==':'')+'\n'+(c?'==':'')+(b?'**':''); continue; }
+    out += txt[i];
+  }
+  return out;
+}
 function runsDe(txt){
-  // devolve lista de {t, b, c} caractere a caractere agrupados
   const out=[]; let b=false, c=false, buf='';
   const push=()=>{ if(buf){ out.push({t:buf,b,c}); buf=''; } };
   for (let i=0;i<txt.length;i++){
@@ -202,12 +368,10 @@ function runsDe(txt){
 }
 let SPAN=0;
 function palavrasDe(linha){
-  // quebra os runs em palavras, mantendo estilos dentro da palavra
   const rs = runsDe(linha); const ws=[]; let cur=[];
   for (const r of rs){
-    const sid = (r.b||r.c) ? (r._s = ++SPAN) : 0;
-    const partes = r.t.split(/(\s+)/);
-    for (const p of partes){
+    const sid = (r.b||r.c) ? ++SPAN : 0;
+    for (const p of r.t.split(/(\s+)/)){
       if (!p) continue;
       if (/^\s+$/.test(p)){ if(cur.length){ ws.push(cur); cur=[]; } continue; }
       cur.push({t:p,b:r.b,c:r.c,s:sid});
@@ -216,26 +380,11 @@ function palavrasDe(linha){
   if (cur.length) ws.push(cur);
   return ws;
 }
-// fecha e reabre **/== nas quebras de linha, para o destaque atravessar linhas e parágrafos
-function costura(txt){
-  let b=false, c=false, out='';
-  for (let i=0;i<txt.length;i++){
-    if (txt.startsWith('**',i)){ b=!b; out+='**'; i++; continue; }
-    if (txt.startsWith('==',i)){ c=!c; out+='=='; i++; continue; }
-    if (txt[i]==='\n'){ out += (b?'**':'')+(c?'==':'')+'\n'+(c?'==':'')+(b?'**':''); continue; }
-    out += txt[i];
-  }
-  return out;
-}
 function paragrafos(txt){
   return costura(txt.trim()).split(/\n\s*\n/).map(p=>p.split('\n').map(l=>palavrasDe(l.trim())).filter(l=>l.length)).filter(p=>p.length);
 }
-
-/* ---------- medida ---------- */
-const MC = document.createElement('canvas').getContext('2d');
-const CACHE = new Map();
-function mede(t, b, s){ const k=t+'|'+b+'|'+s; let v=CACHE.get(k); if(v===undefined){ MC.font=(b?700:400)+' '+s+'px '+FONT; v=MC.measureText(t).width; CACHE.set(k,v);} return v; }
-function larg(w, s){ let x=0; for (const r of w) x+=mede(r.t,r.b,s); return x; }
+function mede(t,b,s){ const k=t+'|'+b+'|'+s; let v=CACHE.get(k); if(v===undefined){ MC.font=(b?700:400)+' '+s+'px '+FONT; v=MC.measureText(t).width; CACHE.set(k,v);} return v; }
+function larg(w,s){ let x=0; for (const r of w) x+=mede(r.t,r.b,s); return x; }
 
 /* =========================================================
    3. Quebra equilibrada (programação dinâmica, estilo Knuth-Plass
@@ -246,7 +395,8 @@ function quebra(ws, s, maxW){
   const lw = ws.map(w=>larg(w,s));
   const best = new Array(n+1).fill(Infinity), prev = new Array(n+1).fill(-1);
   best[0]=0;
-  const fraca = w => FRACAS.has(w.map(r=>r.t).join('').toLowerCase().replace(/[.,;:!?…"”)]+$/,''));
+  const txtDe = w => w.map(r=>r.t).join('');
+  const fraca = w => FRACAS.has(txtDe(w).toLowerCase().replace(/[.,;:!?…"”)]+$/,''));
   for (let j=1;j<=n;j++){
     let w=0;
     for (let i=j-1;i>=0;i--){
@@ -256,20 +406,20 @@ function quebra(ws, s, maxW){
       let c;
       if (!ultima){
         const folga = (maxW - w)/maxW;
-        c = 100*folga*folga;
-        if (fraca(ws[j-1])) c += 22;                     // não termina linha com "a", "de", "que"...
+        c = 100*folga*folga;                              // linhas de largura parecida
+        if (fraca(ws[j-1])) c += 22;                      // não termina linha com "a", "de", "que"...
         const a = ws[j-1][ws[j-1].length-1], z = ws[j][0];
         if (a.s && a.s===z.s) c += 18;                    // não parte um destaque no meio
         if (nw===1 && n>2) c += 12;
-        const fimTxt = ws[j-1].map(r=>r.t).join('');
-        if (/\d$/.test(fimTxt)) c += 40;                  // não separa número da palavra seguinte (24 / bilhões)
-        if (/^(R\$|nº|n\.º|Sr\.|Sra\.|Dr\.|Dra\.)$/i.test(fimTxt)) c += 40;
+        const fim = txtDe(ws[j-1]);
+        if (/\d$/.test(fim)) c += 40;                     // não separa "24 / bilhões"
+        if (/^(R\$|nº|n\.º|Sr\.|Sra\.|Dr\.|Dra\.)$/i.test(fim)) c += 40;
       } else {
         c = 0;
         if (nw===1 && n>1) c += 90;                       // viúva: uma palavra sozinha
-        const r = w/maxW; if (r < .38 && n>3) c += (.38-r)*160; // última linha curta demais
+        const r = w/maxW; if (r < .38 && n>3) c += (.38-r)*160;
       }
-      if (w > maxW) c += 10000;                           // palavra maior que a caixa
+      if (w > maxW) c += 10000;
       const tot = best[i] + c;
       if (tot < best[j]){ best[j]=tot; prev[j]=i; }
     }
@@ -278,78 +428,57 @@ function quebra(ws, s, maxW){
   while (j>0){ const i=prev[j]; linhas.unshift(ws.slice(i,j)); j=i; }
   return {linhas, custo:best[n]};
 }
-
-/* layout completo do texto num tamanho */
 function layoutTexto(txt, s){
+  const {lh:LH, par} = cfg();
   const ps = paragrafos(txt), lines=[]; let custo=0;
-  ps.forEach((p,pi)=>{
-    p.forEach(seg=>{ const q = quebra(seg, s, BOX); custo += q.custo; q.linhas.forEach(l=>lines.push({p:pi,ws:l})); });
-  });
-  const lh = Math.round(s*LH), gap = lh;                  // parágrafo = uma linha em branco
+  ps.forEach((p,pi)=>{ p.forEach(seg=>{ const q=quebra(seg,s,BOX); custo+=q.custo; q.linhas.forEach(l=>lines.push({p:pi,ws:l})); }); });
+  const lh = Math.round(s*LH), gap = Math.round(lh*par);
   let y=0, last=-1; for (const l of lines){ if (last>=0 && l.p!==last) y+=gap; l.y=y; y+=lh; last=l.p; }
   const alt = lines.length ? (lines[lines.length-1].y + s*1.02) : 0;
   return {s, lh, lines, alt, custo};
 }
 
 /* =========================================================
-   4. Composição vertical do slide
+   4. Composição vertical (perfil acompanha o bloco)
    ========================================================= */
 function planeja(sl, ultimo){
-  const R0 = 150, R1 = ultimo ? 1080 : 1205;
-  const area = R1 - R0;
-  const temFoto = sl.foto;
-  let best=null;
-  for (let s=BASE; s>=MIN; s--){
+  const R0 = 150, R1 = ultimo ? 1080 : 1205, area = R1 - R0;
+  const temFoto = sl.foto, vazio = !sl.texto.trim(), base = cfg().tam;
+  for (let s=base; ; s--){
     const L = layoutTexto(sl.texto, s);
-    const vazio = !sl.texto.trim();
-    let g1 = 100, g2 = 64, ph = temFoto ? Math.round(BOX*0.62) : 0;
+    let g1 = 100, g2 = 64, ph = temFoto ? Math.round(BOX*(sl.alt||.62)) : 0;
     const total = () => AV + g1 + (vazio?0:L.alt) + (temFoto ? (vazio?0:g2)+ph : 0);
-    if (temFoto){ while (total() > area && ph > 380) ph -= 4; }
+    if (temFoto){ while (total() > area && ph > 360) ph -= 4; }
     while (total() > area && g1 > 54) g1 -= 2;
-    if (total() <= area || s===MIN){
-      const livre = area - total();
-      if (!temFoto && livre > 0) g1 = Math.min(176, g1 + livre*0.22);
-      const livre2 = area - total();
-      const topo = R0 + Math.max(0, livre2)*0.30;
-      best = {L, g1, g2, ph, topo, cabe: total() <= area, s};
-      break;
+    if (total() <= area || s<=Math.min(MINF,base)){
+      if (!temFoto && area-total() > 0) g1 = Math.min(176, g1 + (area-total())*0.22);
+      const topo = R0 + Math.max(0, area-total())*0.30;
+      return {L, g1, g2, ph, topo, cabe: total() <= area, s};
     }
   }
-  return best;
 }
 
 /* =========================================================
    5. Desenho
    ========================================================= */
-function temaDe(i){
-  const sl=C.slides[i];
-  if (sl.fundo) return sl.fundo;
-  if (C.fundo==='alternado') return i%2 ? 'claro' : 'escuro';
-  return C.fundo;
-}
-function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
-
+function temaDe(i){ const sl=C.slides[i]; if (sl.fundo) return sl.fundo; if (C.fundo==='alternado') return i%2?'claro':'escuro'; return C.fundo; }
+function rr(ctx,x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function desenha(ctx, i){
-  const sl = C.slides[i], ultimo = i===C.slides.length-1, tn = temaDe(i), T = TEMA[tn];
+  const sl=C.slides[i], ultimo=i===C.slides.length-1, tn=temaDe(i), T=TEMA[tn];
   ctx.clearRect(0,0,W,H);
   if (IMG[T.bg]) ctx.drawImage(IMG[T.bg],0,0,W,H); else { ctx.fillStyle= tn==='claro'?'#F3F3F3':'#110D09'; ctx.fillRect(0,0,W,H); }
   const P = planeja(sl, ultimo);
   let y = P.topo;
-  // perfil
-  const pf = PERFIL[T.perfil], pim = IMG[pf.img];
-  const pimg = (T.perfil==='escuro' && C.ident==='nome') ? IMG['perfil-escuro-nome'] : pim;
-  if (pimg) ctx.drawImage(pimg, Math.round(111 - pf.ax), Math.round(y - pf.ay));
+  const pf = PERFIL[T.perfil];
+  const pim = T.perfil==='claro' ? IMG['perfil-claro'] : (C.ident==='cargo' ? IMG['perfil-escuro'] : IMG['perfil-escuro-nome']);
+  if (pim) ctx.drawImage(pim, Math.round(111 - pf.ax), Math.round(y - pf.ay));
   y += AV + P.g1;
-  // texto
-  const L = P.L, s = L.s;
+  const L = P.L, s = L.s, asc = s*0.80;
   ctx.textBaseline = 'alphabetic';
-  const asc = s*0.80;
   for (const l of L.lines){
     let x = MX; const by = Math.round(y + l.y + asc);
-    // primeiro: agrupa trechos coloridos contínuos para o degradê
-    const pecas=[]; const esp = mede(' ',false,s);
+    const pecas=[], esp = mede(' ',false,s);
     l.ws.forEach((w,wi)=>{ for (const r of w){ const lw=mede(r.t,r.b,s); pecas.push({r,x,lw}); x+=lw; } if (wi<l.ws.length-1){ pecas.push({esp:true,x,lw:esp}); x+=esp; } });
-    // grupos coloridos
     let k=0;
     while (k<pecas.length){
       const p=pecas[k];
@@ -357,174 +486,238 @@ function desenha(ctx, i){
       if (p.r.c){
         let e=k; while (e+1<pecas.length && (pecas[e+1].esp ? (pecas[e+2] && !pecas[e+2].esp && pecas[e+2].r.c) : pecas[e+1].r.c)) e++;
         const x0=pecas[k].x, x1=pecas[e].x+pecas[e].lw;
-        const g = ctx.createLinearGradient(x0,0,x1,0); g.addColorStop(0,T.g[0]); g.addColorStop(1,T.g[1]);
+        const g = ctx.createLinearGradient(x0,0,Math.max(x1,x0+1),0); g.addColorStop(0,T.g[0]); g.addColorStop(1,T.g[1]);
         for (let q=k;q<=e;q++){ const pp=pecas[q]; if(pp.esp) continue; ctx.font=(pp.r.b?700:400)+' '+s+'px '+FONT; ctx.fillStyle=g; ctx.fillText(pp.r.t, pp.x, by); }
         k=e+1;
-      } else {
-        ctx.font=(p.r.b?700:400)+' '+s+'px '+FONT; ctx.fillStyle = p.r.b ? T.bold : T.tx; ctx.fillText(p.r.t, p.x, by); k++;
-      }
+      } else { ctx.font=(p.r.b?700:400)+' '+s+'px '+FONT; ctx.fillStyle=p.r.b?T.bold:T.tx; ctx.fillText(p.r.t,p.x,by); k++; }
     }
   }
   if (sl.texto.trim()) y += L.alt;
-  // foto
   sl._foto = null;
   if (sl.foto){
     if (sl.texto.trim()) y += P.g2;
-    const fx=MX, fy=Math.round(y), fw=BOX, fh=P.ph;
+    const fx=MX, fy=Math.round(y), fw=BOX, fh=P.ph, raio = sl.raio ?? 18;
     sl._foto = {x:fx,y:fy,w:fw,h:fh};
-    ctx.save(); rr(ctx,fx,fy,fw,fh,18); ctx.clip();
+    ctx.save(); rr(ctx,fx,fy,fw,fh,raio); ctx.clip();
     const im = FOTOS[sl.id];
     if (im){
-      const esc = Math.max(fw/im.width, fh/im.height) * (sl.zoom||1);
-      const dw = im.width*esc, dh = im.height*esc;
-      const dx = fx + (fw-dw)*(sl.fx??.5), dy = fy + (fh-dh)*(sl.fy??.5);
-      ctx.drawImage(im, dx, dy, dw, dh);
+      const e = Math.max(fw/im.width, fh/im.height)*(sl.zoom||1), dw=im.width*e, dh=im.height*e;
+      ctx.drawImage(im, fx+(fw-dw)*(sl.fx??.5), fy+(fh-dh)*(sl.fy??.5), dw, dh);
     } else {
-      ctx.fillStyle = T.ph; ctx.fillRect(fx,fy,fw,fh);
-      ctx.fillStyle = T.phTx; ctx.font = '700 34px '+FONT; ctx.textAlign='center';
+      ctx.fillStyle=T.ph; ctx.fillRect(fx,fy,fw,fh);
+      ctx.fillStyle=T.phTx; ctx.font='700 34px '+FONT; ctx.textAlign='center';
       ctx.fillText('Toque para pôr a foto', fx+fw/2, fy+fh/2);
-      if (sl.nota){ ctx.font='400 26px '+FONT; const n = sl.nota.length>70 ? sl.nota.slice(0,68)+'…' : sl.nota; ctx.fillText(n, fx+fw/2, fy+fh/2+44); }
+      if (sl.nota){ ctx.font='400 26px '+FONT; const n=sl.nota.length>70?sl.nota.slice(0,68)+'…':sl.nota; ctx.fillText(n, fx+fw/2, fy+fh/2+44); }
       ctx.textAlign='left';
     }
     ctx.restore();
   }
-  // seta de continuar / leia a legenda
-  if (ultimo){
-    const im = IMG[T.leg]; if (im) ctx.drawImage(im, Math.round(W/2 - im.width/2), Math.round(1117 - 52*0.349));
-  } else {
-    // as duas setas saíram do Canva em escalas diferentes: normaliza pela largura da pílula
-    const im = IMG[T.seta];
+  if (ultimo){ const im=IMG[T.leg]; if (im) ctx.drawImage(im, Math.round(W/2-im.width/2), Math.round(1117-52*0.349)); }
+  else { const im=IMG[T.seta];
     if (im){ const m = T.seta==='seta-claro' ? {ow:573,l:28,r:571,t:50} : {ow:532,l:26,r:530,t:45};
-      const k = im.width/m.ow, alvo = 504*0.349, esc = alvo/((m.r-m.l)*k);
-      const w = im.width*esc, h = im.height*esc;
-      ctx.drawImage(im, Math.round(986 - m.r*k*esc), Math.round(1245 - m.t*k*esc), w, h); }
-  }
+      const k=im.width/m.ow, e=(504*0.349)/((m.r-m.l)*k);
+      ctx.drawImage(im, Math.round(986-m.r*k*e), Math.round(1245-m.t*k*e), im.width*e, im.height*e); } }
   return P;
 }
 
 /* =========================================================
    6. Interface
    ========================================================= */
-const $ = s => document.querySelector(s);
-const msg = (t,err) => { const m=$('#msg'); m.textContent=t; m.className='msg'+(err?' err':''); };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const msg = (t,tipo) => { const m=$('#msg'); m.textContent=t; m.className='msg'+(tipo?' '+tipo:''); };
+const APP = window.D27App || null;   // ponte do APK Android
 
-function montaFundos(){ document.querySelectorAll('#fundos button').forEach(b=>b.classList.toggle('on', C && b.dataset.f===C.fundo)); document.querySelectorAll('#idents button').forEach(b=>b.classList.toggle('on', C && b.dataset.i===(C.ident||'cargo'))); }
-
-function montaSlides(){
-  const box = $('#slides'); box.innerHTML='';
-  if (!C){ $('#dock').style.display='none'; $('#boxLeg').style.display='none'; return; }
-  C.slides.forEach((sl,i)=>{
-    const d = document.createElement('div'); d.className='sl';
-    d.innerHTML = `
-      <div class="top"><span>Slide ${i+1}/${C.slides.length}${i===C.slides.length-1?' · fim':''}</span><span class="badge" data-b></span></div>
-      <canvas width="${W}" height="${H}"></canvas>
-      <div class="ctl">
-        <select data-f><option value="">Fundo do carrossel</option><option value="escuro">Escuro</option><option value="marrom">Marrom</option><option value="claro">Claro</option></select>
-        <button data-foto>${sl.foto?'Trocar foto':'+ Foto'}</button>
-        ${sl.foto?'<button data-semfoto>Tirar foto</button>':''}
-        <button data-baixar>↓ PNG</button>
-      </div>
-      ${sl.foto?`<div class="ctl"><span class="hint">Zoom</span><input type="range" min="1" max="2.5" step="0.01" value="${sl.zoom||1}" data-zoom><span class="hint">arraste a foto para enquadrar</span></div>`:''}
-      <textarea class="txt" data-t>${sl.texto.replace(/</g,'&lt;')}</textarea>
-      <div class="ctl" style="justify-content:space-between"><span class="hint"><code>**negrito**</code> <code>==amarelo==</code> · linha em branco = parágrafo</span>
-        <span><button data-up title="Mover para trás">←</button> <button data-down title="Mover para frente">→</button> <button data-del title="Apagar slide">✕</button></span></div>`;
-    box.appendChild(d);
-    const cv = d.querySelector('canvas'), ctx = cv.getContext('2d');
-    sl._cv = cv;
-    const sel = d.querySelector('[data-f]'); sel.value = sl.fundo||'';
-    const render = () => { const P = desenha(ctx,i); const b=d.querySelector('[data-b]');
-      if (!P.cabe){ b.textContent='Texto longo demais'; b.className='badge err'; }
-      else if (P.s<BASE){ b.textContent='Ajustado: '+P.s+' px'; b.className='badge ok'; }
-      else { b.textContent=P.s+' px'; b.className='badge'; } };
-    sl._render = render; render();
-    sel.onchange = () => { sl.fundo = sel.value||null; render(); salva(); };
-    let tm; d.querySelector('[data-t]').oninput = e => { sl.texto = e.target.value; clearTimeout(tm); tm=setTimeout(()=>{render(); salva();},120); };
-    d.querySelector('[data-foto]').onclick = () => pedeFoto(i, cv);
-    const sf = d.querySelector('[data-semfoto]'); if (sf) sf.onclick = () => { sl.foto=false; delete FOTOS[sl.id]; fotoDel(sl.id); salva(); montaSlides(); };
-    d.querySelector('[data-baixar]').onclick = () => baixa(i);
-    const z = d.querySelector('[data-zoom]'); if (z) z.oninput = () => { sl.zoom=+z.value; render(); salva(); };
-    d.querySelector('[data-up]').onclick = () => move(i,-1);
-    d.querySelector('[data-down]').onclick = () => move(i,1);
-    d.querySelector('[data-del]').onclick = () => { if (C.slides.length<2) return; if(!confirm('Apagar o slide '+(i+1)+'?')) return; C.slides.splice(i,1); salva(); montaSlides(); };
-    // tocar na foto / arrastar para enquadrar
-    let arr=null;
-    cv.addEventListener('pointerdown', e=>{
-      const r=cv.getBoundingClientRect(), k=W/r.width, px=(e.clientX-r.left)*k, py=(e.clientY-r.top)*k, f=sl._foto;
-      if (!f || px<f.x || px>f.x+f.w || py<f.y || py>f.y+f.h) return;
-      if (!FOTOS[sl.id]){ pedeFoto(i,cv); return; }
-      arr={x:e.clientX,y:e.clientY,fx:sl.fx,fy:sl.fy,k,mov:false}; cv.setPointerCapture(e.pointerId);
-    });
-    cv.addEventListener('pointermove', e=>{ if(!arr) return; const im=FOTOS[sl.id], f=sl._foto; if(!im||!f) return;
-      const esc=Math.max(f.w/im.width,f.h/im.height)*(sl.zoom||1), sx=im.width*esc-f.w, sy=im.height*esc-f.h;
-      const dx=(e.clientX-arr.x)*arr.k, dy=(e.clientY-arr.y)*arr.k; if (Math.abs(dx)+Math.abs(dy)>4) arr.mov=true;
-      if (sx>0) sl.fx=Math.min(1,Math.max(0,arr.fx - dx/sx)); if (sy>0) sl.fy=Math.min(1,Math.max(0,arr.fy - dy/sy)); render(); });
-    cv.addEventListener('pointerup', ()=>{ if(arr){ arr=null; salva(); } });
-  });
-  // inserir slide
-  const add = document.createElement('div'); add.className='sl'; add.style.justifyContent='center'; add.style.minHeight='120px';
-  add.innerHTML = '<button data-novo>+ Slide de texto</button><button data-novof>+ Slide com foto</button>';
-  add.querySelector('[data-novo]').onclick = () => novo(false);
-  add.querySelector('[data-novof]').onclick = () => novo(true);
-  box.appendChild(add);
-  $('#dock').style.display='flex'; $('#boxLeg').style.display='block'; $('#legenda').value = C.legenda||'';
-  montaFundos();
+function vaiPara(t){
+  $$('.tela').forEach(s=>s.classList.toggle('on', s.id==='t-'+t));
+  $$('#menu button').forEach(b=>b.classList.toggle('on', b.dataset.t===t));
+  try{ localStorage.setItem('d27_aba', t); }catch(e){}
+  window.scrollTo(0,0);
+  if (t==='slides' && C) desenhaAtual();
 }
-function novo(foto){ C.slides.push({id:'s'+Date.now().toString(36), texto:'Texto novo com ==destaque==.', fundo:null, foto, nota:'', fx:.5, fy:.5, zoom:1}); salva(); montaSlides(); }
-function move(i,d){ const j=i+d; if (j<0||j>=C.slides.length) return; const t=C.slides[i]; C.slides[i]=C.slides[j]; C.slides[j]=t; salva(); montaSlides(); }
-function renderTodos(){ C && C.slides.forEach(s=>s._render && s._render()); }
+$$('#menu button').forEach(b=>b.onclick=()=>vaiPara(b.dataset.t));
 
-let alvoFoto = -1;
-function pedeFoto(i){ alvoFoto=i; $('#arquivo').value=''; $('#arquivo').click(); }
+function pinta(el, v){ const mn=+el.min, mx=+el.max; el.style.setProperty('--p', ((v-mn)/(mx-mn)*100)+'%'); }
+function liga(id, out, get, set, fmt){
+  const el=$(id), o=$(out);
+  el.oninput = () => { set(+el.value); pinta(el,+el.value); o.textContent=fmt(+el.value); };
+  return () => { const v=get(); el.value=v; pinta(el,v); o.textContent=fmt(v); };
+}
+
+/* ---------- miniaturas ---------- */
+function montaTira(){
+  const t=$('#tira'); t.innerHTML='';
+  C.slides.forEach((sl,i)=>{
+    const b=document.createElement('button'); b.className='mini'+(i===atual?' on':'');
+    b.innerHTML=`<canvas width="270" height="360"></canvas><span>${i+1}</span>`;
+    b.onclick=()=>{ atual=i; montaTira(); abreSlide(); };
+    t.appendChild(b); sl._mini=b.querySelector('canvas'); miniatura(i);
+  });
+  const a=document.createElement('button'); a.className='mini add'; a.textContent='+'; a.title='Novo slide';
+  a.onclick=()=>{ C.slides.splice(atual+1,0,novoSlide({texto:'Texto novo com ==destaque==.'})); atual++; salva(); montaTira(); abreSlide(); };
+  t.appendChild(a);
+  const on=t.querySelector('.mini.on'); if (on) on.scrollIntoView({block:'nearest',inline:'center'});
+  const n=$('#nMenu'); n.hidden=false; n.textContent=C.slides.length;
+}
+const TMP = document.createElement('canvas'); TMP.width=W; TMP.height=H;
+function miniatura(i){ const sl=C.slides[i]; if (!sl._mini) return; desenha(TMP.getContext('2d'), i); const m=sl._mini.getContext('2d'); m.clearRect(0,0,270,360); m.drawImage(TMP,0,0,270,360); }
+function desenhaAtual(){
+  if (!C) return;
+  const P = desenha($('#cv').getContext('2d'), atual);
+  miniatura(atual);
+  const b=$('#badge');
+  if (!P.cabe){ b.textContent='Texto longo demais'; b.className='badge err'; }
+  else if (P.s<cfg().tam){ b.textContent='Letra ajustada: '+P.s+' px'; b.className='badge ok'; }
+  else { b.textContent=P.s+' px'; b.className='badge'; }
+}
+let syncFoto = [];
+function abreSlide(){
+  const sl=C.slides[atual];
+  $('#nSlide').textContent = `Slide ${atual+1} de ${C.slides.length}` + (atual===C.slides.length-1?' · último (Leia a Legenda)':'');
+  $('#txt').value = sl.texto;
+  $$('#segFundoSlide button').forEach(b=>b.classList.toggle('on', (sl.fundo||'')===b.dataset.f));
+  $('#pFoto span').textContent = sl.foto ? (FOTOS[sl.id]?'Trocar foto':'Escolher foto') : 'Pôr foto';
+  $('#tFoto').style.display = sl.foto ? '' : 'none';
+  $('#ctlFoto').style.display = sl.foto && FOTOS[sl.id] ? '' : 'none';
+  $('#fotoNota').textContent = sl.foto ? (sl.nota ? 'Sugestão: '+sl.nota : 'Cantos arredondados. Ajuste nos controles ou arraste a foto na prévia.') : 'Este slide não tem foto. Toque em "Pôr foto" para acrescentar uma.';
+  syncFoto.forEach(f=>f());
+  desenhaAtual();
+}
+function montaTudo(){
+  if (!C){ $('#semCarrossel').style.display=''; $('#comCarrossel').style.display='none'; return; }
+  $('#semCarrossel').style.display='none'; $('#comCarrossel').style.display='';
+  if (atual>=C.slides.length) atual=C.slides.length-1;
+  montaTira(); abreSlide();
+  $('#legenda').value=C.legenda||''; contaLeg();
+  $$('#segFundo button').forEach(b=>b.classList.toggle('on', b.dataset.f===C.fundo));
+  $$('#segIdent button').forEach(b=>b.classList.toggle('on', b.dataset.i===(C.ident==='cargo'?'cargo':'nome')));
+  syncTxt.forEach(f=>f());
+}
+function redesenhaTudo(){ if(!C) return; C.slides.forEach((s,i)=>miniatura(i)); desenhaAtual(); }
+
+/* ---------- editor de texto ---------- */
+let tm;
+$('#txt').oninput = e => { C.slides[atual].texto = e.target.value; clearTimeout(tm); tm=setTimeout(()=>{ desenhaAtual(); salva(); },90); };
+$$('.ferr button').forEach(b=>{
+  b.addEventListener('mousedown', e=>e.preventDefault());   // não tira o foco/seleção do texto
+  b.onclick=()=>{
+    const ta=$('#txt'); let a=ta.selectionStart, z=ta.selectionEnd, v=ta.value;
+    // sempre pega palavras inteiras (mesmo se a seleção cortou no meio)
+    while (a>0 && /\S/.test(v[a-1])) a--; while (z<v.length && /\S/.test(v[z])) z++;
+    while (a<z && /\s/.test(v[a])) a++; while (z>a && /\s/.test(v[z-1])) z--;
+    if (a===z){ ta.focus(); return; }
+    // não leva a pontuação final para dentro do destaque
+    let sel=v.slice(a,z).replace(/\*\*|==/g,''); const pont = (sel.match(/[.,;:!?…]+$/)||[''])[0]; sel = sel.slice(0, sel.length-pont.length);
+    const m=b.dataset.m;
+    const nov = (m==='b' ? '**'+sel+'**' : m==='c' ? '=='+sel+'==' : m==='bc' ? '==**'+sel+'**==' : sel) + pont;
+    ta.value = v.slice(0,a)+nov+v.slice(z); ta.focus(); ta.setSelectionRange(a, a+nov.length);
+    C.slides[atual].texto = ta.value; desenhaAtual(); salva();
+  };
+});
+$$('#segFundoSlide button').forEach(b=>b.onclick=()=>{ C.slides[atual].fundo=b.dataset.f||null; salva(); abreSlide(); });
+
+/* ---------- foto ---------- */
+const sF = () => C.slides[atual];
+syncFoto = [
+  liga('#rZoom','#oZoom', ()=>sF().zoom||1, v=>{sF().zoom=v; desenhaAtual(); salva();}, v=>Math.round(v*100)+'%'),
+  liga('#rX','#oX', ()=>sF().fx??.5, v=>{sF().fx=v; desenhaAtual(); salva();}, v=>Math.round(v*100)+'%'),
+  liga('#rY','#oY', ()=>sF().fy??.5, v=>{sF().fy=v; desenhaAtual(); salva();}, v=>Math.round(v*100)+'%'),
+  liga('#rAlt','#oAlt', ()=>sF().alt||.62, v=>{sF().alt=v; desenhaAtual(); salva();}, v=>Math.round(BOX*v)+''),
+  liga('#rRaio','#oRaio', ()=>sF().raio??18, v=>{sF().raio=v; desenhaAtual(); salva();}, v=>v+'px'),
+];
+$('#fotoReset').onclick=()=>{ Object.assign(sF(),{fx:.5,fy:.5,zoom:1}); syncFoto.forEach(f=>f()); desenhaAtual(); salva(); };
+$('#pFoto').onclick=()=>{ $('#arquivo').value=''; $('#arquivo').click(); };
+$('#tFoto').onclick=()=>{ const sl=sF(); sl.foto=false; delete FOTOS[sl.id]; fotoDel(sl.id); salva(); abreSlide(); };
 $('#arquivo').onchange = async e => {
-  const f = e.target.files[0]; if (!f || alvoFoto<0) return;
-  const sl = C.slides[alvoFoto]; const im = await blobImg(f); if (!im) return;
-  FOTOS[sl.id]=im; sl.foto=true; sl.fx=.5; sl.fy=.5; sl.zoom=1; fotoPut(sl.id,f); salva(); montaSlides();
+  const f=e.target.files[0]; if (!f) return; const sl=sF(); const im=await blobImg(f); if (!im) return;
+  FOTOS[sl.id]=im; Object.assign(sl,{foto:true,fx:.5,fy:.5,zoom:1}); fotoPut(sl.id,f); salva(); abreSlide();
 };
+{ const cv=$('#cv'); let arr=null;
+  cv.addEventListener('pointerdown', e=>{ if(!C) return; const sl=sF(), r=cv.getBoundingClientRect(), k=W/r.width, px=(e.clientX-r.left)*k, py=(e.clientY-r.top)*k, f=sl._foto;
+    if (!f || px<f.x || px>f.x+f.w || py<f.y || py>f.y+f.h) return;
+    if (!FOTOS[sl.id]){ $('#pFoto').click(); return; }
+    arr={x:e.clientX,y:e.clientY,fx:sl.fx??.5,fy:sl.fy??.5,k}; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e=>{ if(!arr) return; const sl=sF(), im=FOTOS[sl.id], f=sl._foto; if(!im||!f) return;
+    const esc=Math.max(f.w/im.width,f.h/im.height)*(sl.zoom||1), sx=im.width*esc-f.w, sy=im.height*esc-f.h;
+    if (sx>0) sl.fx=Math.min(1,Math.max(0,arr.fx-(e.clientX-arr.x)*arr.k/sx));
+    if (sy>0) sl.fy=Math.min(1,Math.max(0,arr.fy-(e.clientY-arr.y)*arr.k/sy));
+    syncFoto.forEach(f=>f()); desenhaAtual(); });
+  cv.addEventListener('pointerup', ()=>{ if(arr){ arr=null; salva(); } });
+}
+
+/* ---------- ações do slide ---------- */
+function move(d){ const j=atual+d; if (j<0||j>=C.slides.length) return; [C.slides[atual],C.slides[j]]=[C.slides[j],C.slides[atual]]; atual=j; salva(); montaTira(); abreSlide(); }
+$('#mvE').onclick=()=>move(-1); $('#mvD').onclick=()=>move(1);
+$('#dup').onclick=()=>{ const s=C.slides[atual], n=novoSlide({...s, id:undefined, _mini:null, _foto:null}); n.id='s'+Date.now().toString(36); if (FOTOS[s.id]){ FOTOS[n.id]=FOTOS[s.id]; } C.slides.splice(atual+1,0,n); atual++; salva(); montaTira(); abreSlide(); };
+let apagarArmado=0;
+$('#del').onclick=()=>{ if (C.slides.length<2) return; const b=$('#del');
+  if (Date.now()-apagarArmado > 3000){ apagarArmado=Date.now(); b.textContent='Toque de novo para apagar'; setTimeout(()=>{ b.textContent='Apagar'; },3000); return; }
+  apagarArmado=0; b.textContent='Apagar'; const s=C.slides[atual]; C.slides.splice(atual,1); delete FOTOS[s.id]; fotoDel(s.id); salva(); montaTudo(); };
 
 /* ---------- exportar ---------- */
 function blobDe(i){ return new Promise(r=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; desenha(c.getContext('2d'),i); c.toBlob(b=>r(b),'image/png'); }); }
-function nomeArq(i){ const t=(C.titulo||'carrossel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,40)||'carrossel'; return `${t}-${String(i+1).padStart(2,'0')}.png`; }
-let DL = null; (async()=>{ try{ if (window.claude && window.claude.use) DL = await window.claude.use('downloads'); }catch(e){} })();
-const APP = window.D27App || null;   // ponte do APK Android
+function nomeArq(i){ const t=semAcento(C.titulo||'carrossel').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'carrossel'; return `${t}-${String(i+1).padStart(2,'0')}.png`; }
 function b64De(b){ return new Promise(r=>{ const f=new FileReader(); f.onload=()=>r(String(f.result).split(',')[1]); f.readAsDataURL(b); }); }
-async function salvaBlob(b, nome){
+let DL=null; (async()=>{ try{ if (window.claude && window.claude.use) DL=await window.claude.use('downloads'); }catch(e){} })();
+async function salvaBlob(b,nome){
   if (APP){ try{ APP.salvar(nome, await b64De(b)); return; }catch(e){} }
   if (DL){ try{ await DL.save({filename:nome, data:b}); return; }catch(e){} }
   const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},4000);
 }
-async function baixa(i){ salvaBlob(await blobDe(i), nomeArq(i)); }
-$('#baixarTodos').onclick = async () => { const b=$('#baixarTodos'); b.disabled=true;
+const baixa = async i => salvaBlob(await blobDe(i), nomeArq(i));
+$('#baixa1').onclick=()=>baixa(atual);
+$('#baixarTodos').onclick=async()=>{ const b=$('#baixarTodos'); b.disabled=true;
   for (let i=0;i<C.slides.length;i++){ b.textContent=`Baixando ${i+1}/${C.slides.length}…`; await baixa(i); await new Promise(r=>setTimeout(r, APP?150:1200)); }
   b.textContent='↓ Baixar todos'; b.disabled=false; };
-$('#compartilhar').onclick = async () => {
-  if (APP){ const lista=[]; for (let i=0;i<C.slides.length;i++) lista.push({nome:nomeArq(i), b64: await b64De(await blobDe(i))});
-    try{ APP.compartilhar(JSON.stringify(lista), C.legenda||''); }catch(e){ msg('Não consegui compartilhar.', true); } return; }
+$('#compartilhar').onclick=async()=>{
+  if (APP){ const l=[]; for (let i=0;i<C.slides.length;i++) l.push({nome:nomeArq(i), b64:await b64De(await blobDe(i))}); try{ APP.compartilhar(JSON.stringify(l), C.legenda||''); }catch(e){} return; }
   const files=[]; for (let i=0;i<C.slides.length;i++) files.push(new File([await blobDe(i)], nomeArq(i), {type:'image/png'}));
-  if (navigator.canShare && navigator.canShare({files})){ try{ await navigator.share({files, text: C.legenda||''}); }catch(e){} }
-  else msg('Este aparelho não compartilha arquivos. Use “Baixar todos” ou “Ver todas”.', true);
+  if (navigator.canShare && navigator.canShare({files})){ try{ await navigator.share({files, text:C.legenda||''}); }catch(e){} }
+  else { vaiPara('criar'); msg('Este aparelho não compartilha arquivos. Use “Baixar todos” ou “Ver todas”.','err'); }
 };
-$('#verTodas').onclick = async () => { const v=$('#verImgs'); v.innerHTML='';
-  for (let i=0;i<C.slides.length;i++){ const im=new Image(); im.src=URL.createObjectURL(await blobDe(i)); v.appendChild(im); }
-  $('#ver').style.display='block'; };
-$('#fecharVer').onclick = () => { $('#ver').style.display='none'; };
+$('#verTodas').onclick=async()=>{ const v=$('#verImgs'); v.innerHTML=''; for (let i=0;i<C.slides.length;i++){ const im=new Image(); im.src=URL.createObjectURL(await blobDe(i)); v.appendChild(im); } $('#ver').style.display='block'; };
+$('#fecharVer').onclick=()=>{ $('#ver').style.display='none'; };
 
-/* ---------- ações ---------- */
+/* ---------- criar ---------- */
 async function aplica(txt){
   try{
-    const c = normaliza(extraiJSON(txt));
-    C = c; Object.keys(FOTOS).forEach(k=>delete FOTOS[k]);
-    salva(); await prontos; montaSlides();
-    msg(`Pronto: ${C.slides.length} slides.` + (C.slides.some(s=>s.foto)?' Toque nos quadros cinza para pôr as fotos.':''));
-    $('#slides').scrollIntoView({behavior:'smooth'});
-  }catch(e){ msg('Não consegui ler o JSON: '+e.message, true); }
+    const c=normaliza(extraiJSON(txt));
+    if (C){ c.tam=C.tam; c.lh=C.lh; c.par=C.par; }
+    C=c; atual=0; Object.keys(FOTOS).forEach(k=>delete FOTOS[k]); salva(); await prontos; montaTudo();
+    const nd=C.slides.reduce((a,s)=>a+Math.floor((s.texto.match(/==/g)||[]).length/2),0);
+    const nb=C.slides.reduce((a,s)=>a+Math.floor((s.texto.match(/\*\*/g)||[]).length/2),0);
+    msg(`Pronto: ${C.slides.length} slides · ${nd} destaques amarelos · ${nb} negritos.`, 'ok');
+    vaiPara('slides');
+  }catch(e){ msg('Não consegui ler o JSON: '+e.message,'err'); }
 }
-$('#aplicar').onclick = () => aplica($('#json').value);
-$('#colar').onclick = async () => { if (APP){ const t=APP.colar(); if (t){ $('#json').value=t; aplica(t); } else msg('A área de transferência está vazia.', true); return; } try{ const t=await navigator.clipboard.readText(); $('#json').value=t; aplica(t);}catch(e){ msg('Não consegui ler a área de transferência. Cole no campo com toque longo.', true);} };
-$('#exemplo').onclick = () => { $('#json').value = JSON.stringify(EXEMPLO,null,2); aplica($('#json').value); };
-document.querySelectorAll('#idents button').forEach(b=>b.onclick=()=>{ if(!C) return; C.ident=b.dataset.i; montaFundos(); renderTodos(); salva(); });
-document.querySelectorAll('#fundos button').forEach(b=>b.onclick=()=>{ if(!C) return; C.fundo=b.dataset.f; montaFundos(); renderTodos(); salva(); });
-$('#legenda').oninput = e => { if(C){ C.legenda=e.target.value; salva(); } };
-$('#copiarLeg').onclick = async () => { if (APP){ APP.copiar($('#legenda').value); $('#msgLeg').textContent='Copiada.'; return; } try{ await navigator.clipboard.writeText($('#legenda').value); $('#msgLeg').textContent='Copiada.'; }catch(e){ $('#legenda').select(); document.execCommand('copy'); $('#msgLeg').textContent='Copiada.'; } };
+$('#aplicar').onclick=()=>aplica($('#json').value);
+$('#colar').onclick=async()=>{ let t='';
+  if (APP){ try{ t=APP.colar(); }catch(e){} }
+  else { try{ t=await navigator.clipboard.readText(); }catch(e){} }
+  if (t){ $('#json').value=t; aplica(t); } else msg('Não consegui ler a área de transferência. Cole no campo com toque longo e toque em Gerar.','err'); };
+$('#exemplo').onclick=()=>{ $('#json').value=JSON.stringify(EXEMPLO,null,2); aplica($('#json').value); };
+async function copia(t, alvo){ let ok=false; if (APP){ try{ ok=APP.copiar(t); }catch(e){} } if(!ok){ try{ await navigator.clipboard.writeText(t); ok=true; }catch(e){} } if(!ok){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ ok=document.execCommand('copy'); }catch(e){} ta.remove(); } $(alvo).textContent= ok?'Copiado.':'Não consegui copiar.'; }
+$('#copiaGuia').onclick=()=>copia(GUIA, '#msgGuia');
+
+/* ---------- legenda ---------- */
+function contaLeg(){ $('#contaLeg').textContent = ($('#legenda').value.length)+' de 2.200 caracteres'; }
+$('#legenda').oninput=e=>{ if(C){ C.legenda=e.target.value; salva(); } contaLeg(); };
+$('#copiarLeg').onclick=()=>copia($('#legenda').value, '#msgLeg');
+
+/* ---------- ajustes ---------- */
+$$('#segFundo button').forEach(b=>b.onclick=()=>{ if(!C) return; C.fundo=b.dataset.f; $$('#segFundo button').forEach(x=>x.classList.toggle('on',x===b)); redesenhaTudo(); salva(); });
+$$('#segIdent button').forEach(b=>b.onclick=()=>{ if(!C) return; C.ident=b.dataset.i; $$('#segIdent button').forEach(x=>x.classList.toggle('on',x===b)); redesenhaTudo(); salva(); });
+const syncTxt = [
+  liga('#rLH','#oLH', ()=>cfg().lh, v=>{ if(C){C.lh=v; redesenhaTudo(); salva();} }, v=>v.toFixed(2)),
+  liga('#rTam','#oTam', ()=>cfg().tam, v=>{ if(C){C.tam=v; redesenhaTudo(); salva();} }, v=>v+' px'),
+  liga('#rPar','#oPar', ()=>cfg().par, v=>{ if(C){C.par=v; redesenhaTudo(); salva();} }, v=>Math.round(v*100)+'%'),
+];
+$('#padraoTxt').onclick=()=>{ if(!C) return; Object.assign(C,PADRAO); syncTxt.forEach(f=>f()); redesenhaTudo(); salva(); };
+$('#versao').textContent = VERSAO;
+$('#infoApp').textContent = 'Versão '+VERSAO+(APP?' · aplicativo Android':'')+'. Imagens em 1080 × 1440 (3:4, o formato novo do Instagram). Atualiza sozinho quando há versão nova no GitHub.';
+$('#atualizar').onclick=async()=>{ const b=$('#atualizar'); b.disabled=true; b.querySelector('span').textContent='Procurando…';
+  try{ const r=await navigator.serviceWorker?.getRegistration(); if (r) await r.update(); }catch(e){}
+  setTimeout(()=>location.reload(), 700); };
+syncTxt.forEach(f=>f());
 
 const EXEMPLO = {carrossel:{
   titulo:'Gostar não obriga a virar profissão', fundo:'escuro',
@@ -536,24 +729,56 @@ const EXEMPLO = {carrossel:{
   ],
   legenda:'Nem todo gosto precisa virar profissão. Às vezes, testar de perto mostra o que o trabalho tem além dos melhores momentos.'
 }};
+const GUIA = `Você escreve carrosséis para o Motor D27 (@danielbarboza.pro). Entregue SEMPRE um único bloco \`\`\`json\`\`\` neste formato:
+
+{"carrossel": {
+  "titulo": "nome interno",
+  "fundo": "escuro",
+  "slides": [
+    {"texto": "Frase com ==destaque amarelo== e **negrito**.\\n\\nSegundo parágrafo."},
+    {"texto": "Frase curta acima da foto.", "foto": "descrição da foto que o Daniel vai pôr"},
+    {"texto": "Último slide fecha a ideia.", "fundo": "claro"}
+  ],
+  "legenda": "texto da legenda"
+}}
+
+Campos:
+- "fundo": escuro | marrom | claro | alternado (no carrossel) ou escuro | marrom | claro (num slide só).
+- "foto": descrição da foto; liga o modelo com foto.
+Marcação do texto:
+- **palavras** = negrito
+- ==palavras== = cor amarela em degradê
+- ==**palavras**== = amarelo e negrito
+- \\n\\n = novo parágrafo; \\n = quebra de linha forçada (só quando faz parte do sentido)
+Regras:
+- O Motor faz sozinho as quebras de linha, o tamanho da letra, a identificação e as setas (Continue / Leia a Legenda no último). Não escreva "continue" nem "leia a legenda".
+- Até 60 palavras em slide só de texto; até 30 em slide com foto.
+- No máximo 2 trechos destacados por slide.
+- JSON válido: sem comentários, aspas retas, sem vírgula sobrando.
+- Sem "comenta", "marca um amigo", "compartilha".`;
 
 /* ---------- início ---------- */
 (async()=>{
   await prontos;
   try{ const s=JSON.parse(localStorage.getItem(K)||'null'); if (s && s.slides){ C=s;
-    for (const sl of C.slides){ const b=await fotoGet(sl.id); if (b){ const im=await blobImg(b); if(im) FOTOS[sl.id]=im; } }
-    montaSlides(); } }catch(e){}
+    if (C.ident!=='cargo') C.ident='nome';
+    for (const sl of C.slides){ const b=await fotoGet(sl.id); if (b){ const im=await blobImg(b); if(im) FOTOS[sl.id]=im; } } } }catch(e){}
+  montaTudo();
+  let aba='criar'; try{ aba=localStorage.getItem('d27_aba')||'criar'; }catch(e){}
+  vaiPara(C ? aba : 'criar');
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', ()=>{ CACHE.clear(); redesenhaTudo(); });
 })();
-// Atualização automática: o app busca a versão nova no GitHub ao abrir e ao voltar para ele,
-// e recarrega sozinho quando ela chega (sem perder o carrossel, que fica salvo no aparelho).
+
+// atualização automática: confere ao abrir, ao voltar para o app e a cada 30 min
 if ('serviceWorker' in navigator && location.protocol==='https:' && !/claude|claudeusercontent/.test(location.host)){
   let recarregou=false;
   navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(!recarregou){ recarregou=true; location.reload(); } });
-  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg=>{
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
     const confere=()=>reg.update().catch(()=>{});
     document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') confere(); });
     setInterval(confere, 30*60*1000);
   }).catch(()=>{});
+}
 }
 </script>
 </body>

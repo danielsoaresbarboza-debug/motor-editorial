@@ -1,4 +1,4 @@
-# Gera o APK do Motor D27 (Trusted Web Activity que abre
+# Gera o APK do Motor D27 (WebView próprio que abre
 # https://danielsoaresbarboza-debug.github.io/motor-editorial/d27/).
 # O APK só precisa ser refeito quando muda o ícone, o nome ou a pasta d27-android.
 # Mudanças no app (pasta d27/) chegam ao celular sozinhas, sem reinstalar.
@@ -57,7 +57,7 @@ jobs:
           tag_name: apk-d27
           name: Motor D27 (APK)
           body: |
-            Baixe o motor-d27.apk no celular e instale (permita "instalar apps desconhecidos" para o navegador).
+            Baixe o motor-d27.apk no celular e instale (permita "instalar apps desconhecidos" para o navegador). Se tinha a versão 1.0, desinstale antes.
             O app abre o Motor D27 do GitHub Pages e se atualiza sozinho a cada mudança na pasta d27/.
           files: motor-d27.apk
           make_latest: true

@@ -57,7 +57,7 @@ code{background:#0B0907;border:1px solid var(--line);border-radius:6px;padding:1
 <body>
 <div class="wrap">
   <h1>Motor <b>D27</b> · Carrossel</h1>
-  <p class="sub"><span id="versao" style="opacity:.6">v1.0 · </span>Cole o JSON do ChatGPT, ponha as fotos e baixe. Diagramação automática com quebras equilibradas.</p>
+  <p class="sub"><span id="versao" style="opacity:.6">v1.1 · </span>Cole o JSON do ChatGPT, ponha as fotos e baixe. Diagramação automática com quebras equilibradas.</p>
 
   <div class="box">
     <h2>1 · JSON do carrossel</h2>
@@ -485,15 +485,20 @@ $('#arquivo').onchange = async e => {
 function blobDe(i){ return new Promise(r=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; desenha(c.getContext('2d'),i); c.toBlob(b=>r(b),'image/png'); }); }
 function nomeArq(i){ const t=(C.titulo||'carrossel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,40)||'carrossel'; return `${t}-${String(i+1).padStart(2,'0')}.png`; }
 let DL = null; (async()=>{ try{ if (window.claude && window.claude.use) DL = await window.claude.use('downloads'); }catch(e){} })();
+const APP = window.D27App || null;   // ponte do APK Android
+function b64De(b){ return new Promise(r=>{ const f=new FileReader(); f.onload=()=>r(String(f.result).split(',')[1]); f.readAsDataURL(b); }); }
 async function salvaBlob(b, nome){
+  if (APP){ try{ APP.salvar(nome, await b64De(b)); return; }catch(e){} }
   if (DL){ try{ await DL.save({filename:nome, data:b}); return; }catch(e){} }
   const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},4000);
 }
 async function baixa(i){ salvaBlob(await blobDe(i), nomeArq(i)); }
 $('#baixarTodos').onclick = async () => { const b=$('#baixarTodos'); b.disabled=true;
-  for (let i=0;i<C.slides.length;i++){ b.textContent=`Baixando ${i+1}/${C.slides.length}…`; await baixa(i); await new Promise(r=>setTimeout(r,1200)); }
+  for (let i=0;i<C.slides.length;i++){ b.textContent=`Baixando ${i+1}/${C.slides.length}…`; await baixa(i); await new Promise(r=>setTimeout(r, APP?150:1200)); }
   b.textContent='↓ Baixar todos'; b.disabled=false; };
 $('#compartilhar').onclick = async () => {
+  if (APP){ const lista=[]; for (let i=0;i<C.slides.length;i++) lista.push({nome:nomeArq(i), b64: await b64De(await blobDe(i))});
+    try{ APP.compartilhar(JSON.stringify(lista), C.legenda||''); }catch(e){ msg('Não consegui compartilhar.', true); } return; }
   const files=[]; for (let i=0;i<C.slides.length;i++) files.push(new File([await blobDe(i)], nomeArq(i), {type:'image/png'}));
   if (navigator.canShare && navigator.canShare({files})){ try{ await navigator.share({files, text: C.legenda||''}); }catch(e){} }
   else msg('Este aparelho não compartilha arquivos. Use “Baixar todos” ou “Ver todas”.', true);
@@ -514,12 +519,12 @@ async function aplica(txt){
   }catch(e){ msg('Não consegui ler o JSON: '+e.message, true); }
 }
 $('#aplicar').onclick = () => aplica($('#json').value);
-$('#colar').onclick = async () => { try{ const t=await navigator.clipboard.readText(); $('#json').value=t; aplica(t);}catch(e){ msg('Não consegui ler a área de transferência. Cole no campo com toque longo.', true);} };
+$('#colar').onclick = async () => { if (APP){ const t=APP.colar(); if (t){ $('#json').value=t; aplica(t); } else msg('A área de transferência está vazia.', true); return; } try{ const t=await navigator.clipboard.readText(); $('#json').value=t; aplica(t);}catch(e){ msg('Não consegui ler a área de transferência. Cole no campo com toque longo.', true);} };
 $('#exemplo').onclick = () => { $('#json').value = JSON.stringify(EXEMPLO,null,2); aplica($('#json').value); };
 document.querySelectorAll('#idents button').forEach(b=>b.onclick=()=>{ if(!C) return; C.ident=b.dataset.i; montaFundos(); renderTodos(); salva(); });
 document.querySelectorAll('#fundos button').forEach(b=>b.onclick=()=>{ if(!C) return; C.fundo=b.dataset.f; montaFundos(); renderTodos(); salva(); });
 $('#legenda').oninput = e => { if(C){ C.legenda=e.target.value; salva(); } };
-$('#copiarLeg').onclick = async () => { try{ await navigator.clipboard.writeText($('#legenda').value); $('#msgLeg').textContent='Copiada.'; }catch(e){ $('#legenda').select(); document.execCommand('copy'); $('#msgLeg').textContent='Copiada.'; } };
+$('#copiarLeg').onclick = async () => { if (APP){ APP.copiar($('#legenda').value); $('#msgLeg').textContent='Copiada.'; return; } try{ await navigator.clipboard.writeText($('#legenda').value); $('#msgLeg').textContent='Copiada.'; }catch(e){ $('#legenda').select(); document.execCommand('copy'); $('#msgLeg').textContent='Copiada.'; } };
 
 const EXEMPLO = {carrossel:{
   titulo:'Gostar não obriga a virar profissão', fundo:'escuro',

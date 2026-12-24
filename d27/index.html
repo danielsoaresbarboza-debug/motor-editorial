@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Motor D27 · Carrossel</title>
+<meta name="claude:search" content="Gerador de carrosséis 1080×1440 para Instagram no estilo de post de rede social: fundo claro, escuro ou marrom, identificação do autor, texto alinhado à esquerda com quebras de linha equilibradas, destaques em degradê amarelo, foto com cantos arredondados, seta Continue e Leia a Legenda no último slide. Cola-se um JSON, ajusta-se texto e foto e baixam-se os PNGs.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="theme-color" content="#120E0A">
+<style>
+@font-face{font-family:"BSC";src:url(assets/bsc-400.woff2) format("woff2");font-weight:400;font-display:block}
+@font-face{font-family:"BSC";src:url(assets/bsc-700.woff2) format("woff2");font-weight:700;font-display:block}
+:root{--bg:#0E0B08;--card:#18130E;--line:#2C241B;--tx:#F3E9DC;--mut:#A8998A;--acc:#FBA122;--acc2:#FFCF8E;--err:#FF6B57}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 "BSC",system-ui,sans-serif}
+body{padding:max(16px,env(safe-area-inset-top)) 14px 120px}
+h1{font-size:22px;margin:4px 0 2px;font-weight:700;letter-spacing:.01em}
+h1 b{background:linear-gradient(90deg,var(--acc2),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin:0 0 16px;font-size:14px}
+.wrap{max-width:1180px;margin:0 auto}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.box h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 10px;font-weight:700}
+textarea{width:100%;background:#0B0907;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.45 ui-monospace,Menlo,monospace;resize:vertical}
+textarea.txt{font:16px/1.45 "BSC",system-ui,sans-serif;min-height:110px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn{appearance:none;border:1px solid var(--line);background:#231B13;color:var(--tx);border-radius:999px;padding:9px 15px;font:600 15px "BSC",system-ui;cursor:pointer;display:inline-flex;gap:6px;align-items:center;text-decoration:none}
+button.pri{background:linear-gradient(90deg,var(--acc2),var(--acc));color:#1A1006;border:0;font-weight:700}
+button.on{border-color:var(--acc);color:var(--acc2)}
+button:disabled{opacity:.45}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:8px 12px}
+.seg button.on{background:#3A2A17;color:var(--acc2)}
+.msg{font-size:14px;color:var(--mut);margin-top:8px;min-height:1em}
+.msg.err{color:var(--err)}
+#slides{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.sl{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.sl canvas{width:100%;height:auto;border-radius:8px;display:block;background:#000;touch-action:none}
+.sl .top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.badge.err{border-color:var(--err);color:var(--err)}
+.badge.ok{border-color:#4D3A22;color:var(--acc2)}
+.sl .ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sl .ctl button{padding:6px 11px;font-size:14px}
+.sl select{background:#231B13;color:var(--tx);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font:600 14px "BSC"}
+input[type=range]{accent-color:var(--acc);width:110px}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));background:rgba(14,11,8,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;z-index:5}
+.hint{font-size:13px;color:var(--mut)}
+code{background:#0B0907;border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:13px}
+.legenda{min-height:120px}
+#ver{position:fixed;inset:0;background:#000;z-index:9;overflow:auto;display:none;padding:14px}
+#ver img{width:100%;max-width:540px;display:block;margin:0 auto 14px;border-radius:6px}
+#ver .fechar{position:sticky;top:0;margin:0 auto 12px;display:flex}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Motor <b>D27</b> · Carrossel</h1>
+  <p class="sub"><span id="versao" style="opacity:.6">v1.0 · </span>Cole o JSON do ChatGPT, ponha as fotos e baixe. Diagramação automática com quebras equilibradas.</p>
+
+  <div class="box">
+    <h2>1 · JSON do carrossel</h2>
+    <textarea id="json" rows="6" placeholder='{"carrossel": {"fundo": "escuro", "slides": [{"texto": "Primeira frase com ==destaque== e **negrito**."}], "legenda": "..."}}'></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="pri" id="aplicar">Gerar carrossel</button>
+      <button id="colar">Colar</button>
+      <button id="exemplo">Exemplo</button>
+    </div>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <div class="box">
+    <h2>2 · Fundo</h2>
+    <div class="row">
+      <div class="seg" id="fundos">
+        <button data-f="escuro">Escuro</button><button data-f="marrom">Marrom</button><button data-f="claro">Claro</button><button data-f="alternado">Alternar</button>
+      </div>
+      <span class="hint">Cada slide também pode trocar o fundo sozinho.</span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="seg" id="idents"><button data-i="cargo">Comunicação &amp; Criatividade</button><button data-i="nome">Daniel Barboza</button></div>
+      <span class="hint">Identificação nos fundos escuros. No claro vai sempre “Daniel Barboza”.</span>
+    </div>
+  </div>
+
+  <div id="slides"></div>
+
+  <div class="box" id="boxLeg" style="margin-top:14px;display:none">
+    <h2>Legenda</h2>
+    <textarea id="legenda" class="txt legenda"></textarea>
+    <div class="row" style="margin-top:8px"><button id="copiarLeg">Copiar legenda</button><span class="msg" id="msgLeg"></span></div>
+  </div>
+</div>
+
+<div class="dock" id="dock" style="display:none">
+  <button class="pri" id="baixarTodos">↓ Baixar todos</button>
+  <button id="compartilhar">Compartilhar</button>
+  <button id="verTodas">Ver todas</button>
+</div>
+<div id="ver"><button class="fechar pri" id="fecharVer">Fechar · toque e segure para salvar</button><div id="verImgs"></div></div>
+<input type="file" id="arquivo" accept="image/*" hidden>
+
+<script>
+'use strict';
+/* =========================================================
+   Motor D27 — carrossel 1080×1440 no modelo do Canva
+   ========================================================= */
+const W = 1080, H = 1440;
+const MX = 100;            // margem esquerda (Canva: 46/496)
+const BOX = 880;           // largura da caixa de texto
+const FONT = '"BSC"';
+const BASE = 44, MIN = 37; // tamanho do corpo (px) e mínimo permitido
+const LH = 1.42;           // entrelinha
+const PERFIL = {escuro:{img:'perfil-escuro', ax:20, ay:77}, claro:{img:'perfil-claro', ax:1, ay:1}};
+const AV = 98;             // diâmetro do avatar
+const TEMA = {
+  escuro:{bg:'bg-escuro', tx:'#FFEFDF', bold:'#FFFFFF', g:['#FFCF8E','#FBA122'], perfil:'escuro', seta:'seta-escuro', leg:'legenda-escuro', ph:'#231C15', phTx:'#8C7D6C'},
+  marrom:{bg:'bg-marrom', tx:'#FFEFDF', bold:'#FFFFFF', g:['#FFCF8E','#FBA122'], perfil:'escuro', seta:'seta-escuro', leg:'legenda-escuro', ph:'#2E2720', phTx:'#958676'},
+  claro:{bg:'bg-claro', tx:'#141210', bold:'#000000', g:['#F2A23A','#D06A00'], perfil:'claro', seta:'seta-claro', leg:'legenda-claro', ph:'#E4E1DC', phTx:'#8D877F'}
+};
+const FRACAS = new Set('a à ao aos as às o os e é de da das do dos em na nas no nos num numa um uma uns umas para pra pro por pela pelo pelas pelos com sem que se sua seu suas seus meu minha te me lhe nem ou mas como mais muito já até sobre entre isso esse essa este esta'.split(' '));
+
+/* ---------- imagens ---------- */
+const IMG = {};
+function carrega(n){ return new Promise(r=>{ const i=new Image(); i.onload=()=>{IMG[n]=i;r()}; i.onerror=()=>r(); i.src='assets/'+n+(n.startsWith('bg')?'.webp':'.png'); }); }
+const prontos = Promise.all(['bg-escuro','bg-marrom','bg-claro','perfil-escuro','perfil-escuro-nome','perfil-claro','seta-escuro','seta-claro','legenda-escuro','legenda-claro'].map(carrega))
+  .then(()=>Promise.all([document.fonts.load('400 44px "BSC"'),document.fonts.load('700 44px "BSC"')]));
+
+/* ---------- estado ---------- */
+let C = null; // {fundo, slides:[{texto, fundo, foto(bool), nota, fx, fy, zoom}], legenda}
+const FOTOS = {}; // id -> HTMLImageElement
+const K = 'd27_carrossel_v1';
+function salva(){ try{ localStorage.setItem(K, JSON.stringify(C)); }catch(e){} }
+
+/* ---------- IndexedDB para fotos ---------- */
+const db = new Promise(res=>{ try{ const r=indexedDB.open('d27',1); r.onupgradeneeded=()=>r.result.createObjectStore('fotos'); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null);}catch(e){res(null)} });
+async function fotoPut(id, blob){ const d=await db; if(!d) return; d.transaction('fotos','readwrite').objectStore('fotos').put(blob,id); }
+async function fotoGet(id){ const d=await db; if(!d) return null; return new Promise(r=>{ const q=d.transaction('fotos').objectStore('fotos').get(id); q.onsuccess=()=>r(q.result||null); q.onerror=()=>r(null); }); }
+async function fotoDel(id){ const d=await db; if(!d) return; d.transaction('fotos','readwrite').objectStore('fotos').delete(id); }
+function blobImg(b){ return new Promise(r=>{ const u=URL.createObjectURL(b); const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=u; }); }
+
+/* =========================================================
+   1. Leitura do JSON (tolerante)
+   ========================================================= */
+function extraiJSON(t){
+  t = String(t||'').trim();
+  const f = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (f) t = f[1].trim();
+  const i = t.search(/[\[{]/); if (i < 0) throw new Error('Não achei nenhum JSON no texto.');
+  t = t.slice(i);
+  // corta lixo depois do fim
+  let prof=0, str=false, esc=false, fim=-1;
+  for (let k=0;k<t.length;k++){ const ch=t[k];
+    if (str){ if(esc) esc=false; else if(ch==='\\') esc=true; else if(ch==='"') str=false; continue; }
+    if (ch==='"') str=true; else if (ch==='{'||ch==='[') prof++; else if (ch==='}'||ch===']'){ prof--; if(prof===0){fim=k;break;} } }
+  if (fim>0) t = t.slice(0,fim+1);
+  t = t.replace(/[“”]/g,'"').replace(/,\s*([}\]])/g,'$1');
+  return JSON.parse(t);
+}
+function marca(texto, lista, abre, fecha){
+  if (!Array.isArray(lista)) return texto;
+  for (const d of lista){ if(!d) continue; const esc=String(d).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const re = new RegExp('(?<![=*])('+esc+')(?![=*])','i'); texto = texto.replace(re, abre+'$1'+fecha); }
+  return texto;
+}
+function normaliza(j){
+  let c = j;
+  if (c.carrossel) c = c.carrossel;
+  else if (Array.isArray(c.carrosseis)) c = c.carrosseis[0];
+  else if (Array.isArray(c) && c.length && (c[0].slides)) c = c[0];
+  else if (Array.isArray(c)) c = {slides:c};
+  if (!c || !Array.isArray(c.slides) || !c.slides.length) throw new Error('O JSON precisa ter uma lista "slides".');
+  const fundo = ['escuro','marrom','claro','alternado'].includes(c.fundo) ? c.fundo : 'escuro';
+  const slides = c.slides.map((s,i)=>{
+    if (typeof s === 'string') s = {texto:s};
+    let t = Array.isArray(s.texto) ? s.texto.join('\n\n') : String(s.texto ?? s.text ?? '');
+    t = t.replace(/\r/g,'').replace(/__([^_]+)__/g,'**$1**');
+    t = marca(t, s.destaques, '==','==');
+    t = marca(t, s.negritos, '**','**');
+    const foto = !!(s.foto || s.imagem || s.tipo==='foto');
+    return { id:'s'+Date.now().toString(36)+i, texto:t, fundo: ['escuro','marrom','claro'].includes(s.fundo)?s.fundo:null,
+      foto, nota: typeof s.foto==='string'?s.foto:(s.tema||s.imgSuggestion||''), fx:.5, fy:.5, zoom:1 };
+  });
+  const ident = /nome|daniel/i.test(c.identificacao||'') ? 'nome' : 'cargo';
+  return { titulo: c.titulo||c.title||'', fundo, ident, slides, legenda: String(c.legenda||'') };
+}
+
+/* =========================================================
+   2. Texto marcado -> palavras com estilos
+      **negrito**  ==colorido==  ==**colorido e negrito**==
+   ========================================================= */
+function runsDe(txt){
+  // devolve lista de {t, b, c} caractere a caractere agrupados
+  const out=[]; let b=false, c=false, buf='';
+  const push=()=>{ if(buf){ out.push({t:buf,b,c}); buf=''; } };
+  for (let i=0;i<txt.length;i++){
+    if (txt.startsWith('**',i)){ push(); b=!b; i++; continue; }
+    if (txt.startsWith('==',i)){ push(); c=!c; i++; continue; }
+    buf += txt[i];
+  }
+  push(); return out;
+}
+let SPAN=0;
+function palavrasDe(linha){
+  // quebra os runs em palavras, mantendo estilos dentro da palavra
+  const rs = runsDe(linha); const ws=[]; let cur=[];
+  for (const r of rs){
+    const sid = (r.b||r.c) ? (r._s = ++SPAN) : 0;
+    const partes = r.t.split(/(\s+)/);
+    for (const p of partes){
+      if (!p) continue;
+      if (/^\s+$/.test(p)){ if(cur.length){ ws.push(cur); cur=[]; } continue; }
+      cur.push({t:p,b:r.b,c:r.c,s:sid});
+    }
+  }
+  if (cur.length) ws.push(cur);
+  return ws;
+}
+// fecha e reabre **/== nas quebras de linha, para o destaque atravessar linhas e parágrafos
+function costura(txt){
+  let b=false, c=false, out='';
+  for (let i=0;i<txt.length;i++){
+    if (txt.startsWith('**',i)){ b=!b; out+='**'; i++; continue; }
+    if (txt.startsWith('==',i)){ c=!c; out+='=='; i++; continue; }
+    if (txt[i]==='\n'){ out += (b?'**':'')+(c?'==':'')+'\n'+(c?'==':'')+(b?'**':''); continue; }
+    out += txt[i];
+  }
+  return out;
+}
+function paragrafos(txt){
+  return costura(txt.trim()).split(/\n\s*\n/).map(p=>p.split('\n').map(l=>palavrasDe(l.trim())).filter(l=>l.length)).filter(p=>p.length);
+}
+
+/* ---------- medida ---------- */
+const MC = document.createElement('canvas').getContext('2d');
+const CACHE = new Map();
+function mede(t, b, s){ const k=t+'|'+b+'|'+s; let v=CACHE.get(k); if(v===undefined){ MC.font=(b?700:400)+' '+s+'px '+FONT; v=MC.measureText(t).width; CACHE.set(k,v);} return v; }
+function larg(w, s){ let x=0; for (const r of w) x+=mede(r.t,r.b,s); return x; }
+
+/* =========================================================
+   3. Quebra equilibrada (programação dinâmica, estilo Knuth-Plass
+      para texto alinhado à esquerda)
+   ========================================================= */
+function quebra(ws, s, maxW){
+  const n = ws.length, esp = mede(' ',false,s);
+  const lw = ws.map(w=>larg(w,s));
+  const best = new Array(n+1).fill(Infinity), prev = new Array(n+1).fill(-1);
+  best[0]=0;
+  const fraca = w => FRACAS.has(w.map(r=>r.t).join('').toLowerCase().replace(/[.,;:!?…"”)]+$/,''));
+  for (let j=1;j<=n;j++){
+    let w=0;
+    for (let i=j-1;i>=0;i--){
+      w += lw[i] + (i<j-1?esp:0);
+      if (w > maxW && i<j-1) break;
+      const ultima = (j===n), nw = j-i;
+      let c;
+      if (!ultima){
+        const folga = (maxW - w)/maxW;
+        c = 100*folga*folga;
+        if (fraca(ws[j-1])) c += 22;                     // não termina linha com "a", "de", "que"...
+        const a = ws[j-1][ws[j-1].length-1], z = ws[j][0];
+        if (a.s && a.s===z.s) c += 18;                    // não parte um destaque no meio
+        if (nw===1 && n>2) c += 12;
+        const fimTxt = ws[j-1].map(r=>r.t).join('');
+        if (/\d$/.test(fimTxt)) c += 40;                  // não separa número da palavra seguinte (24 / bilhões)
+        if (/^(R\$|nº|n\.º|Sr\.|Sra\.|Dr\.|Dra\.)$/i.test(fimTxt)) c += 40;
+      } else {
+        c = 0;
+        if (nw===1 && n>1) c += 90;                       // viúva: uma palavra sozinha
+        const r = w/maxW; if (r < .38 && n>3) c += (.38-r)*160; // última linha curta demais
+      }
+      if (w > maxW) c += 10000;                           // palavra maior que a caixa
+      const tot = best[i] + c;
+      if (tot < best[j]){ best[j]=tot; prev[j]=i; }
+    }
+  }
+  const linhas=[]; let j=n;
+  while (j>0){ const i=prev[j]; linhas.unshift(ws.slice(i,j)); j=i; }
+  return {linhas, custo:best[n]};
+}
+
+/* layout completo do texto num tamanho */
+function layoutTexto(txt, s){
+  const ps = paragrafos(txt), lines=[]; let custo=0;
+  ps.forEach((p,pi)=>{
+    p.forEach(seg=>{ const q = quebra(seg, s, BOX); custo += q.custo; q.linhas.forEach(l=>lines.push({p:pi,ws:l})); });
+  });
+  const lh = Math.round(s*LH), gap = lh;                  // parágrafo = uma linha em branco
+  let y=0, last=-1; for (const l of lines){ if (last>=0 && l.p!==last) y+=gap; l.y=y; y+=lh; last=l.p; }
+  const alt = lines.length ? (lines[lines.length-1].y + s*1.02) : 0;
+  return {s, lh, lines, alt, custo};
+}
+
+/* =========================================================
+   4. Composição vertical do slide
+   ========================================================= */
+function planeja(sl, ultimo){
+  const R0 = 150, R1 = ultimo ? 1080 : 1205;
+  const area = R1 - R0;
+  const temFoto = sl.foto;
+  let best=null;
+  for (let s=BASE; s>=MIN; s--){
+    const L = layoutTexto(sl.texto, s);
+    const vazio = !sl.texto.trim();
+    let g1 = 100, g2 = 64, ph = temFoto ? Math.round(BOX*0.62) : 0;
+    const total = () => AV + g1 + (vazio?0:L.alt) + (temFoto ? (vazio?0:g2)+ph : 0);
+    if (temFoto){ while (total() > area && ph > 380) ph -= 4; }
+    while (total() > area && g1 > 54) g1 -= 2;
+    if (total() <= area || s===MIN){
+      const livre = area - total();
+      if (!temFoto && livre > 0) g1 = Math.min(176, g1 + livre*0.22);
+      const livre2 = area - total();
+      const topo = R0 + Math.max(0, livre2)*0.30;
+      best = {L, g1, g2, ph, topo, cabe: total() <= area, s};
+      break;
+    }
+  }
+  return best;
+}
+
+/* =========================================================
+   5. Desenho
+   ========================================================= */
+function temaDe(i){
+  const sl=C.slides[i];
+  if (sl.fundo) return sl.fundo;
+  if (C.fundo==='alternado') return i%2 ? 'claro' : 'escuro';
+  return C.fundo;
+}
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+function desenha(ctx, i){
+  const sl = C.slides[i], ultimo = i===C.slides.length-1, tn = temaDe(i), T = TEMA[tn];
+  ctx.clearRect(0,0,W,H);
+  if (IMG[T.bg]) ctx.drawImage(IMG[T.bg],0,0,W,H); else { ctx.fillStyle= tn==='claro'?'#F3F3F3':'#110D09'; ctx.fillRect(0,0,W,H); }
+  const P = planeja(sl, ultimo);
+  let y = P.topo;
+  // perfil
+  const pf = PERFIL[T.perfil], pim = IMG[pf.img];
+  const pimg = (T.perfil==='escuro' && C.ident==='nome') ? IMG['perfil-escuro-nome'] : pim;
+  if (pimg) ctx.drawImage(pimg, Math.round(111 - pf.ax), Math.round(y - pf.ay));
+  y += AV + P.g1;
+  // texto
+  const L = P.L, s = L.s;
+  ctx.textBaseline = 'alphabetic';
+  const asc = s*0.80;
+  for (const l of L.lines){
+    let x = MX; const by = Math.round(y + l.y + asc);
+    // primeiro: agrupa trechos coloridos contínuos para o degradê
+    const pecas=[]; const esp = mede(' ',false,s);
+    l.ws.forEach((w,wi)=>{ for (const r of w){ const lw=mede(r.t,r.b,s); pecas.push({r,x,lw}); x+=lw; } if (wi<l.ws.length-1){ pecas.push({esp:true,x,lw:esp}); x+=esp; } });
+    // grupos coloridos
+    let k=0;
+    while (k<pecas.length){
+      const p=pecas[k];
+      if (p.esp){ k++; continue; }
+      if (p.r.c){
+        let e=k; while (e+1<pecas.length && (pecas[e+1].esp ? (pecas[e+2] && !pecas[e+2].esp && pecas[e+2].r.c) : pecas[e+1].r.c)) e++;
+        const x0=pecas[k].x, x1=pecas[e].x+pecas[e].lw;
+        const g = ctx.createLinearGradient(x0,0,x1,0); g.addColorStop(0,T.g[0]); g.addColorStop(1,T.g[1]);
+        for (let q=k;q<=e;q++){ const pp=pecas[q]; if(pp.esp) continue; ctx.font=(pp.r.b?700:400)+' '+s+'px '+FONT; ctx.fillStyle=g; ctx.fillText(pp.r.t, pp.x, by); }
+        k=e+1;
+      } else {
+        ctx.font=(p.r.b?700:400)+' '+s+'px '+FONT; ctx.fillStyle = p.r.b ? T.bold : T.tx; ctx.fillText(p.r.t, p.x, by); k++;
+      }
+    }
+  }
+  if (sl.texto.trim()) y += L.alt;
+  // foto
+  sl._foto = null;
+  if (sl.foto){
+    if (sl.texto.trim()) y += P.g2;
+    const fx=MX, fy=Math.round(y), fw=BOX, fh=P.ph;
+    sl._foto = {x:fx,y:fy,w:fw,h:fh};
+    ctx.save(); rr(ctx,fx,fy,fw,fh,18); ctx.clip();
+    const im = FOTOS[sl.id];
+    if (im){
+      const esc = Math.max(fw/im.width, fh/im.height) * (sl.zoom||1);
+      const dw = im.width*esc, dh = im.height*esc;
+      const dx = fx + (fw-dw)*(sl.fx??.5), dy = fy + (fh-dh)*(sl.fy??.5);
+      ctx.drawImage(im, dx, dy, dw, dh);
+    } else {
+      ctx.fillStyle = T.ph; ctx.fillRect(fx,fy,fw,fh);
+      ctx.fillStyle = T.phTx; ctx.font = '700 34px '+FONT; ctx.textAlign='center';
+      ctx.fillText('Toque para pôr a foto', fx+fw/2, fy+fh/2);
+      if (sl.nota){ ctx.font='400 26px '+FONT; const n = sl.nota.length>70 ? sl.nota.slice(0,68)+'…' : sl.nota; ctx.fillText(n, fx+fw/2, fy+fh/2+44); }
+      ctx.textAlign='left';
+    }
+    ctx.restore();
+  }
+  // seta de continuar / leia a legenda
+  if (ultimo){
+    const im = IMG[T.leg]; if (im) ctx.drawImage(im, Math.round(W/2 - im.width/2), Math.round(1117 - 52*0.349));
+  } else {
+    // as duas setas saíram do Canva em escalas diferentes: normaliza pela largura da pílula
+    const im = IMG[T.seta];
+    if (im){ const m = T.seta==='seta-claro' ? {ow:573,l:28,r:571,t:50} : {ow:532,l:26,r:530,t:45};
+      const k = im.width/m.ow, alvo = 504*0.349, esc = alvo/((m.r-m.l)*k);
+      const w = im.width*esc, h = im.height*esc;
+      ctx.drawImage(im, Math.round(986 - m.r*k*esc), Math.round(1245 - m.t*k*esc), w, h); }
+  }
+  return P;
+}
+
+/* =========================================================
+   6. Interface
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const msg = (t,err) => { const m=$('#msg'); m.textContent=t; m.className='msg'+(err?' err':''); };
+
+function montaFundos(){ document.querySelectorAll('#fundos button').forEach(b=>b.classList.toggle('on', C && b.dataset.f===C.fundo)); document.querySelectorAll('#idents button').forEach(b=>b.classList.toggle('on', C && b.dataset.i===(C.ident||'cargo'))); }
+
+function montaSlides(){
+  const box = $('#slides'); box.innerHTML='';
+  if (!C){ $('#dock').style.display='none'; $('#boxLeg').style.display='none'; return; }
+  C.slides.forEach((sl,i)=>{
+    const d = document.createElement('div'); d.className='sl';
+    d.innerHTML = `
+      <div class="top"><span>Slide ${i+1}/${C.slides.length}${i===C.slides.length-1?' · fim':''}</span><span class="badge" data-b></span></div>
+      <canvas width="${W}" height="${H}"></canvas>
+      <div class="ctl">
+        <select data-f><option value="">Fundo do carrossel</option><option value="escuro">Escuro</option><option value="marrom">Marrom</option><option value="claro">Claro</option></select>
+        <button data-foto>${sl.foto?'Trocar foto':'+ Foto'}</button>
+        ${sl.foto?'<button data-semfoto>Tirar foto</button>':''}
+        <button data-baixar>↓ PNG</button>
+      </div>
+      ${sl.foto?`<div class="ctl"><span class="hint">Zoom</span><input type="range" min="1" max="2.5" step="0.01" value="${sl.zoom||1}" data-zoom><span class="hint">arraste a foto para enquadrar</span></div>`:''}
+      <textarea class="txt" data-t>${sl.texto.replace(/</g,'&lt;')}</textarea>
+      <div class="ctl" style="justify-content:space-between"><span class="hint"><code>**negrito**</code> <code>==amarelo==</code> · linha em branco = parágrafo</span>
+        <span><button data-up title="Mover para trás">←</button> <button data-down title="Mover para frente">→</button> <button data-del title="Apagar slide">✕</button></span></div>`;
+    box.appendChild(d);
+    const cv = d.querySelector('canvas'), ctx = cv.getContext('2d');
+    sl._cv = cv;
+    const sel = d.querySelector('[data-f]'); sel.value = sl.fundo||'';
+    const render = () => { const P = desenha(ctx,i); const b=d.querySelector('[data-b]');
+      if (!P.cabe){ b.textContent='Texto longo demais'; b.className='badge err'; }
+      else if (P.s<BASE){ b.textContent='Ajustado: '+P.s+' px'; b.className='badge ok'; }
+      else { b.textContent=P.s+' px'; b.className='badge'; } };
+    sl._render = render; render();
+    sel.onchange = () => { sl.fundo = sel.value||null; render(); salva(); };
+    let tm; d.querySelector('[data-t]').oninput = e => { sl.texto = e.target.value; clearTimeout(tm); tm=setTimeout(()=>{render(); salva();},120); };
+    d.querySelector('[data-foto]').onclick = () => pedeFoto(i, cv);
+    const sf = d.querySelector('[data-semfoto]'); if (sf) sf.onclick = () => { sl.foto=false; delete FOTOS[sl.id]; fotoDel(sl.id); salva(); montaSlides(); };
+    d.querySelector('[data-baixar]').onclick = () => baixa(i);
+    const z = d.querySelector('[data-zoom]'); if (z) z.oninput = () => { sl.zoom=+z.value; render(); salva(); };
+    d.querySelector('[data-up]').onclick = () => move(i,-1);
+    d.querySelector('[data-down]').onclick = () => move(i,1);
+    d.querySelector('[data-del]').onclick = () => { if (C.slides.length<2) return; if(!confirm('Apagar o slide '+(i+1)+'?')) return; C.slides.splice(i,1); salva(); montaSlides(); };
+    // tocar na foto / arrastar para enquadrar
+    let arr=null;
+    cv.addEventListener('pointerdown', e=>{
+      const r=cv.getBoundingClientRect(), k=W/r.width, px=(e.clientX-r.left)*k, py=(e.clientY-r.top)*k, f=sl._foto;
+      if (!f || px<f.x || px>f.x+f.w || py<f.y || py>f.y+f.h) return;
+      if (!FOTOS[sl.id]){ pedeFoto(i,cv); return; }
+      arr={x:e.clientX,y:e.clientY,fx:sl.fx,fy:sl.fy,k,mov:false}; cv.setPointerCapture(e.pointerId);
+    });
+    cv.addEventListener('pointermove', e=>{ if(!arr) return; const im=FOTOS[sl.id], f=sl._foto; if(!im||!f) return;
+      const esc=Math.max(f.w/im.width,f.h/im.height)*(sl.zoom||1), sx=im.width*esc-f.w, sy=im.height*esc-f.h;
+      const dx=(e.clientX-arr.x)*arr.k, dy=(e.clientY-arr.y)*arr.k; if (Math.abs(dx)+Math.abs(dy)>4) arr.mov=true;
+      if (sx>0) sl.fx=Math.min(1,Math.max(0,arr.fx - dx/sx)); if (sy>0) sl.fy=Math.min(1,Math.max(0,arr.fy - dy/sy)); render(); });
+    cv.addEventListener('pointerup', ()=>{ if(arr){ arr=null; salva(); } });
+  });
+  // inserir slide
+  const add = document.createElement('div'); add.className='sl'; add.style.justifyContent='center'; add.style.minHeight='120px';
+  add.innerHTML = '<button data-novo>+ Slide de texto</button><button data-novof>+ Slide com foto</button>';
+  add.querySelector('[data-novo]').onclick = () => novo(false);
+  add.querySelector('[data-novof]').onclick = () => novo(true);
+  box.appendChild(add);
+  $('#dock').style.display='flex'; $('#boxLeg').style.display='block'; $('#legenda').value = C.legenda||'';
+  montaFundos();
+}
+function novo(foto){ C.slides.push({id:'s'+Date.now().toString(36), texto:'Texto novo com ==destaque==.', fundo:null, foto, nota:'', fx:.5, fy:.5, zoom:1}); salva(); montaSlides(); }
+function move(i,d){ const j=i+d; if (j<0||j>=C.slides.length) return; const t=C.slides[i]; C.slides[i]=C.slides[j]; C.slides[j]=t; salva(); montaSlides(); }
+function renderTodos(){ C && C.slides.forEach(s=>s._render && s._render()); }
+
+let alvoFoto = -1;
+function pedeFoto(i){ alvoFoto=i; $('#arquivo').value=''; $('#arquivo').click(); }
+$('#arquivo').onchange = async e => {
+  const f = e.target.files[0]; if (!f || alvoFoto<0) return;
+  const sl = C.slides[alvoFoto]; const im = await blobImg(f); if (!im) return;
+  FOTOS[sl.id]=im; sl.foto=true; sl.fx=.5; sl.fy=.5; sl.zoom=1; fotoPut(sl.id,f); salva(); montaSlides();
+};
+
+/* ---------- exportar ---------- */
+function blobDe(i){ return new Promise(r=>{ const c=document.createElement('canvas'); c.width=W; c.height=H; desenha(c.getContext('2d'),i); c.toBlob(b=>r(b),'image/png'); }); }
+function nomeArq(i){ const t=(C.titulo||'carrossel').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,40)||'carrossel'; return `${t}-${String(i+1).padStart(2,'0')}.png`; }
+let DL = null; (async()=>{ try{ if (window.claude && window.claude.use) DL = await window.claude.use('downloads'); }catch(e){} })();
+async function salvaBlob(b, nome){
+  if (DL){ try{ await DL.save({filename:nome, data:b}); return; }catch(e){} }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},4000);
+}
+async function baixa(i){ salvaBlob(await blobDe(i), nomeArq(i)); }
+$('#baixarTodos').onclick = async () => { const b=$('#baixarTodos'); b.disabled=true;
+  for (let i=0;i<C.slides.length;i++){ b.textContent=`Baixando ${i+1}/${C.slides.length}…`; await baixa(i); await new Promise(r=>setTimeout(r,1200)); }
+  b.textContent='↓ Baixar todos'; b.disabled=false; };
+$('#compartilhar').onclick = async () => {
+  const files=[]; for (let i=0;i<C.slides.length;i++) files.push(new File([await blobDe(i)], nomeArq(i), {type:'image/png'}));
+  if (navigator.canShare && navigator.canShare({files})){ try{ await navigator.share({files, text: C.legenda||''}); }catch(e){} }
+  else msg('Este aparelho não compartilha arquivos. Use “Baixar todos” ou “Ver todas”.', true);
+};
+$('#verTodas').onclick = async () => { const v=$('#verImgs'); v.innerHTML='';
+  for (let i=0;i<C.slides.length;i++){ const im=new Image(); im.src=URL.createObjectURL(await blobDe(i)); v.appendChild(im); }
+  $('#ver').style.display='block'; };
+$('#fecharVer').onclick = () => { $('#ver').style.display='none'; };
+
+/* ---------- ações ---------- */
+async function aplica(txt){
+  try{
+    const c = normaliza(extraiJSON(txt));
+    C = c; Object.keys(FOTOS).forEach(k=>delete FOTOS[k]);
+    salva(); await prontos; montaSlides();
+    msg(`Pronto: ${C.slides.length} slides.` + (C.slides.some(s=>s.foto)?' Toque nos quadros cinza para pôr as fotos.':''));
+    $('#slides').scrollIntoView({behavior:'smooth'});
+  }catch(e){ msg('Não consegui ler o JSON: '+e.message, true); }
+}
+$('#aplicar').onclick = () => aplica($('#json').value);
+$('#colar').onclick = async () => { try{ const t=await navigator.clipboard.readText(); $('#json').value=t; aplica(t);}catch(e){ msg('Não consegui ler a área de transferência. Cole no campo com toque longo.', true);} };
+$('#exemplo').onclick = () => { $('#json').value = JSON.stringify(EXEMPLO,null,2); aplica($('#json').value); };
+document.querySelectorAll('#idents button').forEach(b=>b.onclick=()=>{ if(!C) return; C.ident=b.dataset.i; montaFundos(); renderTodos(); salva(); });
+document.querySelectorAll('#fundos button').forEach(b=>b.onclick=()=>{ if(!C) return; C.fundo=b.dataset.f; montaFundos(); renderTodos(); salva(); });
+$('#legenda').oninput = e => { if(C){ C.legenda=e.target.value; salva(); } };
+$('#copiarLeg').onclick = async () => { try{ await navigator.clipboard.writeText($('#legenda').value); $('#msgLeg').textContent='Copiada.'; }catch(e){ $('#legenda').select(); document.execCommand('copy'); $('#msgLeg').textContent='Copiada.'; } };
+
+const EXEMPLO = {carrossel:{
+  titulo:'Gostar não obriga a virar profissão', fundo:'escuro',
+  slides:[
+    {texto:'Você pode amar ==fotografia==\ne ==**não querer ser fotógrafo**==.', foto:'Homem com câmera, fundo escuro'},
+    {texto:'Transformar um gosto em trabalho muda a relação com ele.\n\nSurgem prazos, clientes e ==tarefas que você não escolheu==.'},
+    {texto:'Isso não torna o trabalho ruim.\n\nSó deixa claro que **gostar** e **querer viver disso** são decisões diferentes.', fundo:'claro'},
+    {texto:'Uma experiência não decide uma carreira. Mas oferece mais ==informação== do que imaginar apenas os ==**melhores momentos**== da profissão.\n\nQual **assunto você adora,\nmas prefere manter como hobby**?'}
+  ],
+  legenda:'Nem todo gosto precisa virar profissão. Às vezes, testar de perto mostra o que o trabalho tem além dos melhores momentos.'
+}};
+
+/* ---------- início ---------- */
+(async()=>{
+  await prontos;
+  try{ const s=JSON.parse(localStorage.getItem(K)||'null'); if (s && s.slides){ C=s;
+    for (const sl of C.slides){ const b=await fotoGet(sl.id); if (b){ const im=await blobImg(b); if(im) FOTOS[sl.id]=im; } }
+    montaSlides(); } }catch(e){}
+})();
+// Atualização automática: o app busca a versão nova no GitHub ao abrir e ao voltar para ele,
+// e recarrega sozinho quando ela chega (sem perder o carrossel, que fica salvo no aparelho).
+if ('serviceWorker' in navigator && location.protocol==='https:' && !/claude|claudeusercontent/.test(location.host)){
+  let recarregou=false;
+  navigator.serviceWorker.addEventListener('controllerchange', ()=>{ if(!recarregou){ recarregou=true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(reg=>{
+    const confere=()=>reg.update().catch(()=>{});
+    document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') confere(); });
+    setInterval(confere, 30*60*1000);
+  }).catch(()=>{});
+}
+</script>
+</body>
+</html>

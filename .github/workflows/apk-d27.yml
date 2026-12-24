@@ -1,0 +1,63 @@
+# Gera o APK do Motor D27 (Trusted Web Activity que abre
+# https://danielsoaresbarboza-debug.github.io/motor-editorial/d27/).
+# O APK só precisa ser refeito quando muda o ícone, o nome ou a pasta d27-android.
+# Mudanças no app (pasta d27/) chegam ao celular sozinhas, sem reinstalar.
+name: APK Motor D27
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'd27-android/**'
+      - '.github/workflows/apk-d27.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Compilar
+        working-directory: d27-android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Assinar
+        working-directory: d27-android
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -v -keystore chave.jks -alias motord27 -keyalg RSA -keysize 2048 \
+            -validity 10000 -storepass motord27 -keypass motord27 \
+            -dname "CN=Motor D27, O=danielbarboza.pro, C=BR"
+          IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -f -p 4 "$IN" alinhado.apk
+          "$BT/apksigner" sign --ks chave.jks --ks-pass pass:motord27 --key-pass pass:motord27 \
+            --out ../motor-d27.apk alinhado.apk
+          "$BT/apksigner" verify ../motor-d27.apk
+          rm -f chave.jks
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: motor-d27-apk
+          path: motor-d27.apk
+
+      - name: Publicar na página de releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-d27
+          name: Motor D27 (APK)
+          body: |
+            Baixe o motor-d27.apk no celular e instale (permita "instalar apps desconhecidos" para o navegador).
+            O app abre o Motor D27 do GitHub Pages e se atualiza sozinho a cada mudança na pasta d27/.
+          files: motor-d27.apk
+          make_latest: true

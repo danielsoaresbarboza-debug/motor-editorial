@@ -1,0 +1,455 @@
+/* =========================================================================
+   Motor D27 — modelos do Canva (V4, dez/2026)
+   Cada layout desenha um slide a partir de campos de texto + fotos.
+   Medidas tiradas do Canva do Daniel (página 3240 px ÷ 3 = 1080 px).
+   ========================================================================= */
+'use strict';
+(function(){
+const FONTES = [
+  ['BCOND','bcond-300',300],['BCOND','bcond-400',400],['BCOND','bcond-600',600],['BCOND','bcond-700',700],
+  ['BARLOW','barlow-400',400],['BARLOW','barlow-700',700],['BARLOW','barlow-400i',400,'italic'],['BARLOW','barlow-700i',700,'italic'],
+  ['BSC2','bsc-400',400],['BSC2','bsc-700',700],['BSC2','bsc-400i',400,'italic'],['BSC2','bsc-700i',700,'italic'],
+  ['BEBAS','bebas-400',400],['MONT','mont-800',800],
+];
+async function carregaFontes(){
+  await Promise.all(FONTES.map(async ([fam,arq,w,st])=>{
+    try{ const f=new FontFace(fam,`url(assets/${arq}.woff2)`,{weight:String(w),style:st||'normal'}); await f.load(); document.fonts.add(f); }catch(e){}
+  }));
+  CACHE.clear();
+}
+const AMARELO = ['#FFCF8E','#FBA122'];     // degradê dos destaques (o mesmo do modo Twitter)
+const CHIP = '#FFB21D';                   // etiqueta amarela
+const FRACAS = new Set('a à ao aos as às o os e é de da das do dos em na nas no nos num numa um uma uns umas para pra pro por pela pelo pelas pelos com sem que se sua seu suas seus meu minha te me lhe nem ou mas como mais muito já até sobre entre isso esse essa este esta'.split(' '));
+
+/* ---------------- medida e quebra equilibrada (genérico, por família) ---------------- */
+const MC = document.createElement('canvas').getContext('2d');
+const CACHE = new Map();
+function fonte(st, s){ return `${st.it?'italic ':''}${st.b?st.wb:st.wn} ${s}px ${st.fam}`; }
+function mede(t, b, s, st){
+  const k = st.fam+st.wn+st.wb+(st.it?1:0)+st.ls+'|'+t+'|'+b+'|'+s;
+  let v = CACHE.get(k);
+  if (v===undefined){ MC.font = fonte({...st,b}, s); try{ MC.letterSpacing = (st.ls*s)+'px'; }catch(e){} v = MC.measureText(st.caps?t.toUpperCase():t).width; CACHE.set(k,v); }
+  return v;
+}
+function costura(txt){
+  let b=false, c=false, out='';
+  for (let i=0;i<txt.length;i++){
+    if (txt.startsWith('**',i)){ b=!b; out+='**'; i++; continue; }
+    if (txt.startsWith('==',i)){ c=!c; out+='=='; i++; continue; }
+    if (txt[i]==='\n'){ out += (b?'**':'')+(c?'==':'')+'\n'+(c?'==':'')+(b?'**':''); continue; }
+    out += txt[i];
+  }
+  return out;
+}
+let SPAN=0;
+function palavras(linha){
+  const out=[]; let cur=[], b=false, c=false, buf='';
+  const fecha=()=>{ if(buf){ cur.push({t:buf,b,c,s:(b||c)?SPAN:0}); buf=''; } };
+  for (let i=0;i<linha.length;i++){
+    if (linha.startsWith('**',i)){ fecha(); b=!b; SPAN++; i++; continue; }
+    if (linha.startsWith('==',i)){ fecha(); c=!c; SPAN++; i++; continue; }
+    const ch=linha[i];
+    if (/\s/.test(ch)){ fecha(); if(cur.length){ out.push(cur); cur=[]; } continue; }
+    buf+=ch;
+  }
+  fecha(); if (cur.length) out.push(cur);
+  return out;
+}
+function paragrafos(txt){
+  return costura(String(txt||'').trim()).split(/\n\s*\n/).map(p=>p.split('\n').map(l=>palavras(l.trim())).filter(l=>l.length)).filter(p=>p.length);
+}
+function quebra(ws, s, maxW, st, cheio){
+  const n=ws.length, esp=mede(' ',false,s,st);
+  const lw=ws.map(w=>w.reduce((a,r)=>a+mede(r.t,st.tudoB||r.b,s,st),0));
+  const best=new Array(n+1).fill(Infinity), prev=new Array(n+1).fill(-1); best[0]=0;
+  const txt=w=>w.map(r=>r.t).join('');
+  for (let j=1;j<=n;j++){
+    let w=0;
+    for (let i=j-1;i>=0;i--){
+      w += lw[i] + (i<j-1?esp:0);
+      if (w>maxW && i<j-1) break;
+      const ultima=j===n, nw=j-i; let c;
+      if (!ultima){
+        const f=(maxW-w)/maxW; c = (cheio?60:100)*f*f;
+        const fim=txt(ws[j-1]).toLowerCase().replace(/[.,;:!?…"”)]+$/,'');
+        if (FRACAS.has(fim)) c+=22;
+        const a=ws[j-1][ws[j-1].length-1], z=ws[j][0]; if (a.s && a.s===z.s) c+=14;
+        if (/\d$/.test(fim)) c+=40;
+        if (nw===1 && n>2) c+=12;
+      } else {
+        c=0; if (nw===1 && n>1) c+=90;
+        const r=w/maxW; if (r<.38 && n>3) c+=(.38-r)*160;
+      }
+      if (w>maxW) c+=10000;
+      if (best[i]+c<best[j]){ best[j]=best[i]+c; prev[j]=i; }
+    }
+  }
+  const L=[]; let j=n; while(j>0){ const i=prev[j]; L.unshift(ws.slice(i,j)); j=i; } return L;
+}
+/* Mede e desenha um bloco de texto. st = {fam, wn, wb, it, ls, caps, cor, corB, lh, s, min, tudoB, al:'l'|'r'|'c', par}
+   Devolve {h, linhas, s}. Se ctx vier nulo, só mede. Reduz a letra até 'min' para caber em maxH. */
+function bloco(ctx, txt, x, y, w, st, maxH){
+  if (!txt || !String(txt).trim()) return {h:0, s:st.s, linhas:0};
+  let s = st.s, lay;
+  for (;;){
+    lay = layout(txt, w, {...st, s});
+    if (!maxH || lay.h <= maxH || s <= (st.min||st.s*0.75)) break;
+    s -= Math.max(1, Math.round(s*0.04));
+  }
+  if (ctx) pinta(ctx, lay, x, y, w, {...st, s});
+  return {h:lay.h, s, linhas:lay.lines.length};
+}
+function layout(txt, w, st){
+  const ps=paragrafos(txt), lines=[];
+  ps.forEach((p,pi)=>p.forEach(seg=>quebra(seg, st.s, w, st, st.cheio).forEach(l=>lines.push({p:pi, ws:l}))));
+  const lh=st.s*st.lh, gap=lh*(st.par??0.8);
+  let y=0,last=-1; for (const l of lines){ if(last>=0 && l.p!==last) y+=gap; l.y=y; y+=lh; last=l.p; }
+  const h = lines.length ? lines[lines.length-1].y + st.s*Math.max(1, Math.min(st.lh,1.2)) : 0;
+  return {lines, h, lh};
+}
+function pinta(ctx, lay, x, y, w, st){
+  const s=st.s, esp=mede(' ',false,s,st);
+  ctx.save(); ctx.textBaseline='alphabetic';
+  try{ ctx.letterSpacing=(st.ls*s)+'px'; }catch(e){}
+  const top = (st.lh<1 ? s*0.02 : (st.lh*s - s)/2) ;
+  for (const l of lay.lines){
+    const pe=[]; let lx=0;
+    l.ws.forEach((wd,wi)=>{ for (const r of wd){ const lw=mede(r.t,st.tudoB||r.b,s,st); pe.push({r,x:lx,lw}); lx+=lw; } if (wi<l.ws.length-1){ pe.push({esp:true,x:lx,lw:esp}); lx+=esp; } });
+    const ox = st.al==='r' ? x+w-lx : st.al==='c' ? x+(w-lx)/2 : x;
+    const by = Math.round(y + l.y + top + s*0.80);
+    let k=0;
+    while (k<pe.length){
+      const p=pe[k]; if (p.esp){ k++; continue; }
+      if (p.r.c){
+        let e=k; while (e+1<pe.length && (pe[e+1].esp ? (pe[e+2] && !pe[e+2].esp && pe[e+2].r.c) : pe[e+1].r.c)) e++;
+        const x0=ox+pe[k].x, x1=ox+pe[e].x+pe[e].lw;
+        const g=ctx.createLinearGradient(x0,0,Math.max(x1,x0+1),0); const G=st.grad||AMARELO; g.addColorStop(0,G[0]); g.addColorStop(1,G[1]);
+        for (let q=k;q<=e;q++){ const pp=pe[q]; if(pp.esp) continue; ctx.font=fonte({...st,b:st.tudoB||pp.r.b},s); ctx.fillStyle=g; ctx.fillText(st.caps?pp.r.t.toUpperCase():pp.r.t, ox+pp.x, by); }
+        k=e+1;
+      } else { ctx.font=fonte({...st,b:st.tudoB||p.r.b},s); ctx.fillStyle=(p.r.b&&!st.tudoB)?(st.corB||st.cor):st.cor; ctx.fillText(st.caps?p.r.t.toUpperCase():p.r.t, ox+p.x, by); k++; }
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------------- estilos medidos no Canva ---------------- */
+const E = {
+  tituloCaps: (s=93)=>({fam:'BCOND', wn:700, wb:700, tudoB:true, caps:true, ls:-0.016, lh:0.9, s, min:Math.round(s*0.7), par:0.3}),
+  tituloMisto:(s=65)=>({fam:'BCOND', wn:400, wb:700, ls:-0.03, lh:0.97, s, min:Math.round(s*0.75), par:0.4}),
+  subtitulo:  (s=37)=>({fam:'BARLOW', wn:400, wb:700, ls:0, lh:1.46, s, min:Math.round(s*0.8), par:0.6}),
+  corpo:      (s=34.5)=>({fam:'BSC2', wn:400, wb:700, ls:0, lh:1.22, s, min:Math.round(s*0.8), par:0.8}),
+  etiqueta:   (s=50)=>({fam:'BEBAS', wn:400, wb:400, ls:-0.005, lh:0.9, s, caps:true}),
+  item:       (s=45)=>({fam:'BCOND', wn:700, wb:700, tudoB:true, ls:-0.03, lh:0.97, s, min:34}),
+  itemTexto:  (s=29)=>({fam:'BSC2', wn:400, wb:700, it:true, ls:0, lh:1.3, s, min:24}),
+  palavra:    (s=155)=>({fam:'MONT', wn:800, wb:800, tudoB:true, caps:true, ls:-0.01, lh:1, s, min:90}),
+};
+const COR = {
+  escuro:{bg:'bg-escuro', tx:'#FFFFFF', txB:'#FFFFFF', sub:'#FFFFFF', perfil:'#EEF1FF', ph:'#231C15', claro:false},
+  marrom:{bg:'bg-marrom', tx:'#FFFFFF', txB:'#FFFFFF', sub:'#FFFFFF', perfil:'#EEF1FF', ph:'#2E2720', claro:false},
+  claro: {bg:'bg-claro',  tx:'#2E2C2F', txB:'#1A181B', sub:'#2E2C2F', perfil:'#5A5A5A', ph:'#E4E1DC', claro:true},
+};
+
+/* ---------------- peças desenhadas ---------------- */
+function rr(ctx,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function fundo(ctx, env, tema){ const T=COR[tema]; const im=env.IMG[T.bg]; if (im) ctx.drawImage(im,0,0,env.W,env.H); else { ctx.fillStyle=T.claro?'#F3F3F2':'#0B0907'; ctx.fillRect(0,0,env.W,env.H); } }
+// foto: cobre a área (x,y,w,h) com o enquadramento do slide (fx, fy, zoom)
+function foto(ctx, env, sl, slot, x, y, w, h, raio, tema){
+  const im = env.foto(sl, slot);
+  ctx.save(); if (raio) { rr(ctx,x,y,w,h,raio); ctx.clip(); } else { ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip(); }
+  if (im){
+    const o = (slot==='r' ? sl : sl) ; // o recorte usa o mesmo enquadramento da foto (alinha com ela)
+    const e=Math.max(w/im.width, h/im.height)*(o.zoom||1), dw=im.width*e, dh=im.height*e;
+    ctx.drawImage(im, x+(w-dw)*(o.fx??.5), y+(h-dh)*(o.fy??.5), dw, dh);
+  } else if (slot!=='r') {
+    const T=COR[tema||'escuro']; ctx.fillStyle=T.ph; ctx.fillRect(x,y,w,h);
+    ctx.fillStyle=T.claro?'#8D877F':'#8C7D6C'; ctx.font='700 34px BSC2, sans-serif'; ctx.textAlign='center';
+    ctx.fillText('Toque para pôr a foto', x+w/2, y+h/2);
+    if (sl.nota){ ctx.font='400 26px BSC2, sans-serif'; const n=sl.nota.length>60?sl.nota.slice(0,58)+'…':sl.nota; ctx.fillText(n, x+w/2, y+h/2+42); }
+    ctx.textAlign='left';
+  }
+  ctx.restore();
+  if (env.registraFoto && slot!=='r') env.registraFoto(sl, {x,y,w,h});
+}
+// escurecimento para texto sobre foto (substitui as "manchas" pretas do Canva)
+function sombraBaixo(ctx, env, de, ate, forca=0.92){
+  const g=ctx.createLinearGradient(0,de,0,ate); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(0.55,`rgba(0,0,0,${forca*0.75})`); g.addColorStop(1,`rgba(0,0,0,${forca})`);
+  ctx.fillStyle=g; ctx.fillRect(0,de,env.W,env.H-de);
+}
+function sombraLado(ctx, env, lado='l', forca=0.75){
+  const g=ctx.createLinearGradient(lado==='l'?0:env.W,0,lado==='l'?env.W*0.85:env.W*0.15,0);
+  g.addColorStop(0,`rgba(0,0,0,${forca})`); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=g; ctx.fillRect(0,0,env.W,env.H);
+}
+// identificação pequena (avatar 49 px + nome + @), medida no Canva
+function perfil(ctx, env, x, y, tema, opt={}){
+  const T=COR[tema], a=opt.a||49, k=a/49;
+  if (!T.claro){ const g=ctx.createRadialGradient(x+a*2,y+a/2,4,x+a*2,y+a/2,a*3.2); g.addColorStop(0,'rgba(0,0,0,0.42)'); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=g; ctx.fillRect(x-a,y-a*2,a*6,a*5); }
+  const im=env.IMG['avatar']; if (im) ctx.drawImage(im, x, y, a, a);
+  const c=opt.cor||T.perfil, fs=13.9*k, tx=x+a+7*k;
+  ctx.save(); ctx.textBaseline='alphabetic'; ctx.fillStyle=c;
+  const nome = opt.cargo ? 'Comunicação & Criatividade' : 'Daniel Barboza';
+  ctx.font=`700 ${fs}px BSC2`; ctx.fillText(opt.cargo?'':nome, tx, y+a*0.40);
+  if (opt.cargo){ ctx.font=`400 ${fs}px BSC2`; ctx.fillText(nome, tx, y+a*0.40); }
+  let ax=tx; const yy=y+a*0.40+fs*1.15;
+  for (const [t,b] of [['@',0],['daniel',1],['barboza',0],['.pro',1]]){ ctx.font=`${b?700:400} ${fs}px BSC2`; ctx.fillText(t, ax, yy); ax+=ctx.measureText(t).width; }
+  ctx.restore();
+}
+function perfilCentro(ctx, env, cy, tema){
+  ctx.save(); ctx.font='700 13.9px BSC2'; const w=49+7+Math.max(ctx.measureText('@danielbarboza.pro').width, ctx.measureText('Comunicação & Criatividade').width); ctx.restore();
+  perfil(ctx, env, Math.round(env.W/2-w/2), cy, tema);
+}
+// etiqueta amarela com texto em Bebas
+function etiqueta(ctx, x, y, txt, s=50, opt={}){
+  if (!txt) return 0;
+  const st=E.etiqueta(s); const w=mede(String(txt).toUpperCase(),false,s,st), padX=s*0.34, h=s*1.32;
+  const bx = opt.centro ? x - (w+padX*2)/2 : (opt.dir ? x-(w+padX*2) : x);
+  ctx.save(); ctx.fillStyle=opt.cor||CHIP; rr(ctx,bx,y,w+padX*2,h,s*0.12); ctx.fill();
+  ctx.font=`400 ${s}px BEBAS`; ctx.fillStyle='#0A0A0A'; ctx.textBaseline='alphabetic'; try{ctx.letterSpacing=(st.ls*s)+'px';}catch(e){}
+  ctx.fillText(String(txt).toUpperCase(), bx+padX, y+h*0.5+s*0.36); ctx.restore();
+  return h;
+}
+function continua(ctx, env, tema){
+  const T=COR[tema]; const n = T.claro ? 'seta-claro' : 'seta-escuro'; const im=env.IMG[n]; if (!im) return;
+  const m = n==='seta-claro' ? {ow:573,l:28,r:571,t:50} : {ow:532,l:26,r:530,t:45};
+  const k=im.width/m.ow, e=(504*0.349)/((m.r-m.l)*k);
+  ctx.drawImage(im, Math.round(986-m.r*k*e), Math.round((env.H-195)-m.t*k*e), im.width*e, im.height*e);
+}
+function legenda(ctx, env, tema, cx, top, esc=1){
+  const T=COR[tema]; const im=env.IMG[T.claro?'legenda-claro':'legenda-escuro']; if (!im) return;
+  const w=im.width*esc, h=im.height*esc; ctx.drawImage(im, Math.round(cx-w/2), Math.round(top-52*0.349*esc), w, h);
+}
+function rodape(ctx, env, sl, tema, ultimo, opt={}){
+  if (ultimo) legenda(ctx, env, tema, opt.legX||env.W/2, opt.legY||(env.H-323), opt.legEsc||1);
+  else if (!opt.semSeta) continua(ctx, env, tema);
+}
+// linha em L que liga o número da lista ao texto (degradê laranja)
+function conector(ctx, x0, y0, x1, y1){
+  ctx.save(); const g=ctx.createLinearGradient(x0,0,x1,0); g.addColorStop(0,'#F5921E'); g.addColorStop(1,'rgba(245,146,30,0.05)');
+  ctx.strokeStyle=g; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0,y1-10); ctx.quadraticCurveTo(x0,y1,x0+10,y1); ctx.lineTo(x1,y1); ctx.stroke(); ctx.restore();
+}
+function numero(ctx, x, y, n){
+  const s=50.7, w=62, h=68; ctx.save(); ctx.fillStyle=CHIP; rr(ctx,x,y,w,h,8); ctx.fill();
+  ctx.font=`400 ${s}px BEBAS`; ctx.fillStyle='#0A0A0A'; ctx.textAlign='center'; ctx.fillText(String(n).padStart(2,'0'), x+w/2, y+h*0.5+s*0.35); ctx.restore(); return {w,h};
+}
+// cartão dourado com ícone (página de chamada)
+function icone(ctx, nome, x, y, w){
+  ctx.save();
+  const gl=ctx.createRadialGradient(x+w/2,y+w/2,w*0.3,x+w/2,y+w/2,w*0.85); gl.addColorStop(0,'rgba(255,170,40,0.35)'); gl.addColorStop(1,'rgba(255,170,40,0)'); ctx.fillStyle=gl; ctx.fillRect(x-w*0.4,y-w*0.4,w*1.8,w*1.8);
+  const g=ctx.createLinearGradient(x,y,x+w,y+w); g.addColorStop(0,'#E9AE3B'); g.addColorStop(1,'#C98A1E'); ctx.fillStyle=g; rr(ctx,x,y,w,w,w*0.05); ctx.fill();
+  ctx.fillStyle='#262321'; ctx.strokeStyle='#262321'; const c=x+w/2, m=y+w/2, u=w/10;
+  ctx.beginPath();
+  if (nome==='salvar'){ ctx.moveTo(c-2.4*u,m-3*u); ctx.lineTo(c+2.4*u,m-3*u); ctx.lineTo(c+2.4*u,m+3.2*u); ctx.lineTo(c,m+1.4*u); ctx.lineTo(c-2.4*u,m+3.2*u); ctx.closePath(); ctx.fill(); }
+  else if (nome==='curtir'){ ctx.moveTo(c,m+3*u); ctx.bezierCurveTo(c-5.5*u,m-0.5*u,c-3*u,m-5*u,c,m-2*u); ctx.bezierCurveTo(c+3*u,m-5*u,c+5.5*u,m-0.5*u,c,m+3*u); ctx.fill(); }
+  else if (nome==='comentar'){ ctx.ellipse(c,m-0.4*u,3.6*u,3*u,0,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.moveTo(c-2.6*u,m+1.4*u); ctx.lineTo(c-3.6*u,m+3.6*u); ctx.lineTo(c-0.8*u,m+2.4*u); ctx.fill(); }
+  else if (nome==='enviar'){ ctx.lineWidth=1.6*u; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.moveTo(c-3*u,m+3*u); ctx.quadraticCurveTo(c-2.6*u,m-1.4*u,c+1.4*u,m-1.4*u); ctx.stroke(); ctx.beginPath(); ctx.moveTo(c+0.6*u,m-3.4*u); ctx.lineTo(c+3.4*u,m-1.4*u); ctx.lineTo(c+0.6*u,m+0.6*u); ctx.closePath(); ctx.fill(); }
+  else if (nome==='direct'){ ctx.moveTo(c-3.4*u,m-2.6*u); ctx.lineTo(c+3.6*u,m-2.6*u); ctx.lineTo(c+0.2*u,m+3.6*u); ctx.lineTo(c-0.6*u,m+0.2*u); ctx.closePath(); ctx.fill(); }
+  else { ctx.arc(c-0.8*u,m-1.6*u,1.6*u,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(c-0.8*u,m+2.4*u,3*u,1.8*u,0,Math.PI,0); ctx.fill(); ctx.fillRect(c+2.4*u,m-2.2*u,0.8*u,3*u); ctx.fillRect(c+1.3*u,m-1.1*u,3*u,0.8*u); }
+  ctx.restore();
+}
+function tablet(ctx, x, y, w, h){
+  ctx.save();
+  const sg=ctx.createRadialGradient(x+w/2,y+h+8,10,x+w/2,y+h+8,w*0.5); sg.addColorStop(0,'rgba(0,0,0,0.6)'); sg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=sg; ctx.fillRect(x,y+h-40,w,120);
+  const g=ctx.createLinearGradient(0,y,0,y+h); g.addColorStop(0,'#3A3A3C'); g.addColorStop(0.5,'#1C1C1E'); g.addColorStop(1,'#2C2C2E'); ctx.fillStyle=g; rr(ctx,x,y,w,h,42); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.18)'; ctx.lineWidth=2; rr(ctx,x+1,y+1,w-2,h-2,41); ctx.stroke(); ctx.restore();
+}
+
+/* ---------------- layouts ---------------- */
+const MX=108, CW=864;
+const L = {};
+// CAPA: foto inteira, título em caixa alta embaixo, subtítulo, perfil no topo
+L['capa'] = { nome:'Capa com foto', grupo:'Carrossel', campos:['titulo','subtitulo'], foto:true,
+  desenha(ctx, env, sl, tema, ultimo){
+    foto(ctx, env, sl, 'f', 0, 0, env.W, env.H, 0, tema);
+    sombraBaixo(ctx, env, env.H*0.40, env.H, 0.92);
+    const dir = sl.alinhar==='direita', al=dir?'r':'l';
+    const ws = 620, xs = dir ? MX+CW-ws : MX;
+    const sub = bloco(null, sl.subtitulo, xs, 0, ws, E.subtitulo());
+    const fim = env.H-250, ySub = fim-sub.h;
+    const tit = bloco(null, sl.titulo, MX, 0, CW, E.tituloCaps(93), 420);
+    const yTit = ySub - 18 - tit.h;
+    bloco(ctx, sl.titulo, MX, yTit, CW, {...E.tituloCaps(93), cor:'#FFFFFF', al}, 420);
+    bloco(ctx, sl.subtitulo, xs, ySub, ws, {...E.subtitulo(), cor:'#FFFFFF', al});
+    perfil(ctx, env, 75, 75, 'escuro');
+    rodape(ctx, env, sl, 'escuro', ultimo);
+  }};
+// FOTO EMBAIXO: etiqueta, título misto, texto, foto com cantos arredondados embaixo
+L['foto-baixo'] = { nome:'Texto em cima, foto embaixo', grupo:'Carrossel', campos:['etiqueta','titulo','corpo'], foto:true,
+  desenha(ctx, env, sl, tema, ultimo){
+    const T=COR[tema]; fundo(ctx, env, tema);
+    perfil(ctx, env, 85, 83, tema);
+    let y=245; y += etiqueta(ctx, MX+13, y, sl.etiqueta) ; y += sl.etiqueta?12:0;
+    const t = bloco(ctx, sl.titulo, MX, y, CW, {...E.tituloMisto(65), cor:T.tx, corB:T.txB}, 300); y += t.h + 14;
+    const c = bloco(ctx, sl.corpo, MX, y, CW-15, {...E.corpo(), cor:T.tx, corB:T.txB}, 260); y += c.h + 34;
+    const fy = Math.max(y, 520); foto(ctx, env, sl, 'f', MX-10, fy, CW+20, env.H-fy+40, 20, tema);
+    rodape(ctx, env, sl, 'escuro', ultimo);
+  }};
+// FOTO EM CIMA: foto no topo, etiqueta, título misto, texto, perfil embaixo
+L['foto-topo'] = { nome:'Foto em cima, texto embaixo', grupo:'Carrossel', campos:['etiqueta','titulo','corpo'], foto:true,
+  desenha(ctx, env, sl, tema, ultimo){
+    const T=COR[tema]; fundo(ctx, env, tema);
+    const fh = Math.round(env.H*(sl.alt||0.476)); foto(ctx, env, sl, 'f', MX, -20, CW, fh+20, 20, tema);
+    let y = fh + 34; y += etiqueta(ctx, MX+15, y, sl.etiqueta); y += sl.etiqueta?20:0;
+    const t = bloco(ctx, sl.titulo, MX+2, y, CW, {...E.tituloMisto(65), cor:T.tx, corB:T.txB}, 230); y += t.h + 30;
+    bloco(ctx, sl.corpo, MX+2, y, 760, {...E.corpo(), cor:T.tx, corB:T.txB}, env.H-275-y);
+    perfil(ctx, env, 100, env.H-178, tema);
+    rodape(ctx, env, sl, tema, ultimo);
+  }};
+// TEXTO SOBRE FOTO: foto inteira escurecida à esquerda
+L['texto-foto'] = { nome:'Texto sobre a foto', grupo:'Carrossel', campos:['titulo','corpo'], foto:true,
+  desenha(ctx, env, sl, tema, ultimo){
+    foto(ctx, env, sl, 'f', 0, 0, env.W, env.H, 0, tema); sombraLado(ctx, env, 'l', 0.82); sombraBaixo(ctx, env, env.H*0.6, env.H, 0.7);
+    let y=387; const t=bloco(ctx, sl.titulo, MX, y, 520, {...E.tituloMisto(65), cor:'#F9F9F9', corB:'#FFFFFF'}, 320); y+=t.h+26;
+    bloco(ctx, sl.corpo, MX, y, 650, {...E.corpo(), cor:'#FFFFFF'}, env.H-275-y);
+    perfil(ctx, env, 100, env.H-178, 'escuro');
+    rodape(ctx, env, sl, 'escuro', ultimo);
+  }};
+// LISTA: foto em faixa no topo (opcional), título caixa alta, subtítulo, 3–4 itens numerados
+L['lista'] = { nome:'Lista numerada', grupo:'Carrossel', campos:['titulo','subtitulo','itens'], foto:true, fotoOpcional:true,
+  desenha(ctx, env, sl, tema, ultimo){
+    const T=COR[tema]; fundo(ctx, env, tema);
+    let y=97; if (sl.foto){ foto(ctx, env, sl, 'f', MX, y, CW, 275, 20, tema); y+=297; } else { perfil(ctx, env, 85, 83, tema); y=230; }
+    const t=bloco(ctx, sl.titulo, MX, y, CW, {...E.tituloCaps(71), cor:T.tx}, 180); y+=t.h+12;
+    const s=bloco(ctx, sl.subtitulo, MX, y, CW, {...E.corpo(33.4), lh:1.41, cor:T.tx, corB:T.txB}, 120); y+=s.h+40;
+    const itens = listaItens(sl.itens), fim=env.H-250, n=Math.max(1,itens.length);
+    const passo = Math.min(260, (fim-y)/n);
+    itens.forEach((it,k)=>{
+      const iy=y+k*passo; const nb=numero(ctx, 129, iy, k+1);
+      const tx=308, ty=iy+nb.h+8;
+      const a = bloco(null, it.titulo, tx, 0, 1000-tx, E.item(45), passo*0.45);
+      bloco(ctx, it.titulo, tx, ty-a.h*0.55, 1000-tx, {...E.item(45), cor:T.claro?'#8A5A00':'#FFD08F'}, passo*0.45);
+      conector(ctx, 129+nb.w/2, iy+nb.h, tx-14, ty-a.h*0.55+a.s*0.55);
+      if (it.texto) bloco(ctx, it.texto, tx, ty-a.h*0.55+a.h+12, 1000-tx, {...E.itemTexto(29), cor:T.tx}, passo-nb.h-a.h-24);
+    });
+    perfil(ctx, env, 113, env.H-148, tema);
+    rodape(ctx, env, sl, tema, ultimo);
+  }};
+// TEXTO (sem foto): etiqueta, título caixa alta com destaques, subtítulo
+L['texto'] = { nome:'Só texto (título forte)', grupo:'Carrossel', campos:['etiqueta','titulo','subtitulo'],
+  desenha(ctx, env, sl, tema, ultimo){
+    const T=COR[tema]; fundo(ctx, env, tema); perfil(ctx, env, 93, 83, tema);
+    const tit=bloco(null, sl.titulo, 80, 0, 918, E.tituloCaps(95), 520), sub=bloco(null, sl.subtitulo, 80, 0, 790, E.subtitulo(40));
+    const total = (sl.etiqueta?78:0) + tit.h + 14 + sub.h, livre=(env.H-420)-total;
+    let y = 200 + Math.max(0, livre*0.42);
+    y += etiqueta(ctx, 106, y, sl.etiqueta); y += sl.etiqueta?14:0;
+    bloco(ctx, sl.titulo, 80, y, 918, {...E.tituloCaps(95), cor:T.claro?'#1A181B':'#FFFFFF'}, 520); y += tit.h+14;
+    bloco(ctx, sl.subtitulo, 80, y, 790, {...E.subtitulo(40), cor:T.sub});
+    rodape(ctx, env, sl, tema, ultimo);
+  }};
+// CITAÇÃO / PARA LEMBRAR: foto no topo + etiqueta + frase + citação em itálico
+L['citacao'] = { nome:'Para lembrar (citação)', grupo:'Carrossel', campos:['etiqueta','titulo','citacao'], foto:true,
+  desenha(ctx, env, sl, tema, ultimo){
+    const T=COR[tema]; fundo(ctx, env, tema);
+    foto(ctx, env, sl, 'f', MX-10, -20, CW+20, 650, 20, tema);
+    let y=660; y += etiqueta(ctx, MX, y, sl.etiqueta||'Para lembrar'); y+=20;
+    const t=bloco(ctx, sl.titulo, MX, y, CW, {...E.tituloMisto(60), cor:T.tx, corB:T.txB}, 220); y+=t.h+30;
+    bloco(ctx, sl.citacao, MX, y, 820, {...E.corpo(31), it:true, cor:T.tx, corB:'#FFB21D', grad:AMARELO}, env.H-275-y);
+    perfil(ctx, env, 100, env.H-178, tema);
+    rodape(ctx, env, sl, tema, ultimo);
+  }};
+// CHAMADA (salvar, enviar, curtir, comentar, seguir)
+const CTAS = {
+  salvar:{etq:'Antes de continuar:', t:'**Aprendeu** algo que\nvale **lembrar**?', d:'**Salve este post**', s:'para consultar depois.', ic:'salvar'},
+  enviar:{etq:'Passe adiante:', t:'**Conhecimento bom**\nmerece ser **compartilhado**', d:'**Envie este post**', s:'para alguém que também\nvai gostar de aprender.', ic:'enviar'},
+  curtir:{etq:'Gostou do conteúdo?', t:'Uma curtida também\né um **incentivo**.', d:'**Se esse post foi útil**', s:'deixe seu **gostei**.', ic:'curtir'},
+  comentar:{etq:'Quero saber sua opinião:', t:'O que você **pensa**\nsobre isso?', d:'**Conte nos comentários.**', s:'Quero conhecer seu ponto de vista.', ic:'comentar'},
+  conversar:{etq:'Vamos conversar?', t:'Eu **compartilho**\no que aprendo.', d:'**Siga o perfil para descobrir novas\nideias e aprender comigo.**', s:'', ic:'direct'},
+  seguir:{etq:'Continue aprendendo', t:'**Criatividade** para resolver\nproblemas do **dia a dia.**', d:'**Siga o perfil para descobrir novas\nideias e aprender comigo.**', s:'', ic:'seguir'},
+};
+L['chamada'] = { nome:'Chamada (salvar, enviar, seguir…)', grupo:'Carrossel', campos:['chamada','etiqueta','titulo','destaque','subtitulo'], foto:true, fotoOpcional:true, fotoNome:'Sua foto recortada (PNG sem fundo)',
+  desenha(ctx, env, sl, tema, ultimo){
+    const T=COR[tema], P=CTAS[sl.chamada]||CTAS.salvar; fundo(ctx, env, tema);
+    icone(ctx, P.ic, 293, -40, 494);
+    // linha da etiqueta
+    ctx.save(); ctx.strokeStyle='#F5921E'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(352,470); ctx.lineTo(352,500); ctx.quadraticCurveTo(352,510,362,510); ctx.lineTo(400,510); ctx.stroke(); ctx.restore();
+    etiqueta(ctx, 540, 478, sl.etiqueta||P.etq, 50, {centro:true});
+    let y=560;
+    const t=bloco(ctx, sl.titulo||P.t, 140, y, 800, {...E.tituloMisto(58), cor:T.tx, corB:T.txB, al:'c'}, 160); y+=t.h+30;
+    const d=bloco(ctx, sl.destaque||P.d, 140, y, 800, {...E.corpo(44), cor:'#FFB21D', corB:'#FFB21D', al:'c'}, 120); y+=d.h+6;
+    bloco(ctx, sl.subtitulo??P.s, 140, y, 800, {...E.corpo(32), cor:'#FFB21D', corB:'#FFB21D', al:'c'}, 120);
+    if (env.foto(sl,'f')) foto(ctx, env, sl, 'f', 300, 1060, 480, 380, 0, tema);
+    perfil(ctx, env, 104, 1392-60, tema);
+    rodape(ctx, env, sl, tema, ultimo);
+  }};
+// FECHO: linha de luz, texto curto, assinatura
+L['fecho'] = { nome:'Fecho (texto final)', grupo:'Carrossel', campos:['corpo'],
+  desenha(ctx, env, sl, tema, ultimo){
+    const T=COR[tema]; fundo(ctx, env, tema);
+    const lx=170; const g=ctx.createLinearGradient(0,0,0,1020); g.addColorStop(0,'rgba(255,190,90,0.9)'); g.addColorStop(0.6,'rgba(245,146,30,0.8)'); g.addColorStop(1,'rgba(255,255,255,0.9)');
+    ctx.save(); ctx.shadowColor='rgba(255,150,30,0.9)'; ctx.shadowBlur=30; ctx.strokeStyle=g; ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(lx,0); ctx.lineTo(lx,1020); ctx.stroke(); ctx.restore();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(lx,1022,6,0,Math.PI*2); ctx.fill();
+    bloco(ctx, sl.corpo, 255, 470, 620, {...E.corpo(36), cor:T.tx, corB:T.txB, par:1}, 560);
+    ctx.save(); ctx.textAlign='center'; ctx.fillStyle='#F5921E'; ctx.font='400 20px BSC2'; ctx.fillText('Siga-me no Instagram', 540, 1335);
+    ctx.font='400 30px BSC2'; ctx.fillStyle=T.tx; const w1=ctx.measureText('@').width; ctx.textAlign='left';
+    const parts=[['@',T.tx],['daniel','#F5921E'],['barboza.pro',T.tx]]; let tw=parts.reduce((a,[t])=>a+ctx.measureText(t).width,0), x=540-tw/2;
+    for (const [t,c] of parts){ ctx.fillStyle=c; ctx.fillText(t,x,1375); x+=ctx.measureText(t).width; } ctx.restore();
+  }};
+
+/* ---- imagem única ---- */
+L['iu-palavra'] = { nome:'Imagem única: palavra gigante', grupo:'Imagem única', campos:['palavra','subtitulo','creditoNome','creditoInfo'], foto:true, recorte:true,
+  desenha(ctx, env, sl, tema){
+    foto(ctx, env, sl, 'f', 0, 0, env.W, env.H, 0, tema);
+    const g=ctx.createLinearGradient(0,env.H*0.35,0,env.H); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(0.5,'rgba(0,0,0,0.35)'); g.addColorStop(1,'rgba(0,0,0,0.6)'); ctx.fillStyle=g; ctx.fillRect(0,0,env.W,env.H);
+    const st=E.palavra(155); let s=st.s; const pw=()=>mede(String(sl.palavra||'').toUpperCase(),true,s,st);
+    while (pw()>1000 && s>90) s-=4;
+    ctx.save(); ctx.font=`800 ${s}px MONT`; try{ctx.letterSpacing=(st.ls*s)+'px';}catch(e){} ctx.fillStyle='#FFFFFF'; ctx.textAlign='center'; ctx.shadowColor='rgba(0,0,0,0.35)'; ctx.shadowBlur=30;
+    ctx.fillText(String(sl.palavra||'').toUpperCase(), env.W/2, 800); ctx.restore();
+    if (env.foto(sl,'r')) foto(ctx, env, sl, 'r', 0, 0, env.W, env.H, 0, tema);   // recorte por cima da palavra (efeito de profundidade)
+    bloco(ctx, sl.subtitulo, 90, 830, 600, {...E.subtitulo(37.4), lh:1.4, cor:'#FFFFFF'}, 200);
+    if (sl.creditoNome){ ctx.save(); ctx.fillStyle='#fff'; ctx.font='400 18.6px BARLOW'; const [a,...b]=String(sl.creditoNome).split(' '); ctx.fillText(a,689,380); ctx.font='700 18.6px BARLOW'; ctx.fillText(b.join(' '),689,401);
+      if (sl.creditoInfo){ ctx.fillStyle='#FFAA06'; ctx.font='400 13.2px BARLOW'; ctx.fillText(sl.creditoInfo,689,420); } ctx.restore(); }
+    perfil(ctx, env, 90, 146, 'escuro');
+    legenda(ctx, env, 'escuro', env.W/2, 1119, 0.73);
+  }};
+L['iu-foto'] = { nome:'Imagem única: foto + frase', grupo:'Imagem única', campos:['titulo','subtitulo','creditoNome','creditoInfo'], foto:true,
+  desenha(ctx, env, sl, tema){
+    foto(ctx, env, sl, 'f', 0, 0, env.W, env.H, 0, tema); sombraBaixo(ctx, env, env.H*0.35, env.H, 0.9);
+    const sub=bloco(null, sl.subtitulo, 100, 0, 725, E.subtitulo(40)), tit=bloco(null, sl.titulo, 100, 0, 860, E.tituloCaps(95), 420);
+    const ySub=1125-sub.h, yTit=ySub-tit.h-6;
+    perfil(ctx, env, 103, yTit-80, 'escuro', {a:59});
+    bloco(ctx, sl.titulo, 100, yTit, 860, {...E.tituloCaps(95), cor:'#FFFFFF'}, 420);
+    bloco(ctx, sl.subtitulo, 100, ySub, 725, {...E.subtitulo(40), cor:'#FFFFFF'});
+    if (sl.creditoNome){ ctx.save(); ctx.fillStyle='#fff'; ctx.font='400 18.6px BARLOW'; const [a,...b]=String(sl.creditoNome).split(' '); ctx.fillText(a,742,315); ctx.font='700 18.6px BARLOW'; ctx.fillText(b.join(' '),742,336);
+      if (sl.creditoInfo){ ctx.fillStyle='#FFAA06'; ctx.font='400 13.2px BARLOW'; ctx.fillText(sl.creditoInfo,744,355); } ctx.restore(); }
+    legenda(ctx, env, 'escuro', 916, 1129, 0.73);
+  }};
+L['iu-texto'] = { nome:'Imagem única: só texto', grupo:'Imagem única', campos:['etiqueta','titulo','subtitulo'],
+  desenha(ctx, env, sl, tema){
+    const T=COR[tema]; fundo(ctx, env, tema); perfil(ctx, env, 93, 83, tema);
+    const tit=bloco(null, sl.titulo, 80, 0, 918, E.tituloCaps(95), 560), sub=bloco(null, sl.subtitulo, 80, 0, 790, E.subtitulo(40));
+    const total=(sl.etiqueta?78:0)+tit.h+14+sub.h, livre=(1100-180)-total;
+    let y=180+Math.max(0,livre*0.40);
+    y += etiqueta(ctx, 106, y, sl.etiqueta); y += sl.etiqueta?14:0;
+    bloco(ctx, sl.titulo, 80, y, 918, {...E.tituloCaps(95), cor:T.claro?'#1A181B':'#FFFAFA'}, 560); y+=tit.h+14;
+    bloco(ctx, sl.subtitulo, 80, y, 790, {...E.subtitulo(40), cor:T.sub});
+    legenda(ctx, env, tema, env.W/2, 1151, 0.73);
+  }};
+/* ---- capa de Reels (1080 × 1920) ---- */
+L['reels'] = { nome:'Capa de Reels', grupo:'Reels', altura:1920, campos:['serie','etiqueta','titulo','subtitulo'], foto:true,
+  desenha(ctx, env, sl, tema){
+    const T=COR[tema]; ctx.fillStyle=T.claro?'#EDEDED':'#000'; ctx.fillRect(0,0,env.W,env.H);
+    const im=env.IMG[T.bg]; if (im){ ctx.globalAlpha=0.6; ctx.drawImage(im,0,840,1080,1080); ctx.globalAlpha=1; }
+    perfilCentro(ctx, env, 84, tema);
+    // série "Análises de Cases"
+    const serie = sl.serie ?? 'Análises de Cases';
+    if (serie){ const [a,...b]=serie.split(' '); ctx.save(); ctx.font='italic 700 64px BARLOW'; try{ctx.letterSpacing='-4px';}catch(e){} ctx.textBaseline='alphabetic';
+      const g=ctx.createLinearGradient(145,0,400,0); g.addColorStop(0,'#FFD08F'); g.addColorStop(1,'#FBA122'); ctx.fillStyle=g; ctx.fillText(a+' ',145,330);
+      const w=ctx.measureText(a+' ').width; ctx.fillStyle=T.claro?'#1A181B':'#FFFFFF'; ctx.fillText(b.join(' '),145+w,330); ctx.restore(); }
+    tablet(ctx, 64, 337, 944, 725);
+    foto(ctx, env, sl, 'f', 92, 365, 888, 669, 18, tema);
+    const tit=bloco(null, sl.titulo, 87, 0, 921, E.tituloCaps(99.5), 400);
+    etiqueta(ctx, 108, 992, sl.etiqueta, 62);
+    let y = 1080; bloco(ctx, sl.titulo, 87, y, 921, {...E.tituloCaps(99.5), cor:T.claro?'#1A181B':'#FFFFFF'}, 400); y+=tit.h+16;
+    bloco(ctx, sl.subtitulo, 90, y, 680, {...E.subtitulo(38.8), cor:T.sub}, 180);
+    legenda(ctx, env, tema, 558, 1600, 1);
+  }};
+/* ---- grupos e campos ---- */
+const CAMPOS = {
+  titulo:'Título', subtitulo:'Subtítulo', corpo:'Texto', etiqueta:'Etiqueta amarela', itens:'Itens (um por linha; use “título | texto”)',
+  citacao:'Citação', palavra:'Palavra gigante', creditoNome:'Nome na foto (ex.: Thomas Edison)', creditoInfo:'Descrição do nome',
+  serie:'Série (ex.: Análises de Cases)', chamada:'Tipo de chamada', destaque:'Frase em amarelo',
+};
+function listaItens(v){
+  if (Array.isArray(v)) return v.map(x=>typeof x==='string'?{titulo:x}:{titulo:x.titulo||x.title||'', texto:x.texto||x.text||''});
+  return String(v||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const [a,...b]=l.split('|'); return {titulo:a.trim(), texto:b.join('|').trim()}; });
+}
+window.D27M = { L, CAMPOS, CTAS, carregaFontes, listaItens, altura:(lay)=> (L[lay]&&L[lay].altura)||1440 };
+})();

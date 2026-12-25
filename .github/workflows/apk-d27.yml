@@ -32,32 +32,27 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Assinar (chave fixa guardada no segredo D27_KEYSTORE, para o app se atualizar sozinho)
+      - name: Assinar (chave fixa, para o app se atualizar sozinho)
         working-directory: d27-android
         env:
           KS: ${{ secrets.D27_KEYSTORE }}
         run: |
-          if [ -z "$KS" ]; then
-            echo "::warning::Falta o segredo D27_KEYSTORE (Settings > Secrets and variables > Actions). O APK compilou, mas não foi assinado nem publicado."
-            echo "SEM_CHAVE=1" >> "$GITHUB_ENV"; exit 0
-          fi
-          echo "$KS" | tr -d ' \n\r' | base64 -d > assinatura.p12
+          # Usa o segredo D27_KEYSTORE se existir; senão, a chave guardada no repositório (autorizado pelo Daniel em 25/12/2026).
+          if [ -n "$KS" ]; then echo "$KS" | tr -d ' \n\r' | base64 -d > assinatura.p12; fi
+          if [ ! -f assinatura.p12 ]; then echo "::error::Sem chave de assinatura"; exit 1; fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$BT/zipalign" -f -p 4 "$IN" alinhado.apk
           "$BT/apksigner" sign --ks assinatura.p12 --ks-type PKCS12 --ks-pass pass:motord27 --key-pass pass:motord27 \
             --out ../motor-d27.apk alinhado.apk
-          rm -f assinatura.p12
           "$BT/apksigner" verify --print-certs ../motor-d27.apk
 
       - uses: actions/upload-artifact@v4
-        if: env.SEM_CHAVE != '1'
         with:
           name: motor-d27-apk
           path: motor-d27.apk
 
       - name: Publicar na página de releases
-        if: env.SEM_CHAVE != '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-d27

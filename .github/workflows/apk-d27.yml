@@ -32,32 +32,38 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Assinar
+      - name: Assinar (chave fixa guardada no segredo D27_KEYSTORE, para o app se atualizar sozinho)
         working-directory: d27-android
+        env:
+          KS: ${{ secrets.D27_KEYSTORE }}
         run: |
+          if [ -z "$KS" ]; then
+            echo "::warning::Falta o segredo D27_KEYSTORE (Settings > Secrets and variables > Actions). O APK compilou, mas não foi assinado nem publicado."
+            echo "SEM_CHAVE=1" >> "$GITHUB_ENV"; exit 0
+          fi
+          echo "$KS" | tr -d ' \n\r' | base64 -d > assinatura.p12
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          keytool -genkeypair -v -keystore chave.jks -alias motord27 -keyalg RSA -keysize 2048 \
-            -validity 10000 -storepass motord27 -keypass motord27 \
-            -dname "CN=Motor D27, O=danielbarboza.pro, C=BR"
           IN=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$BT/zipalign" -f -p 4 "$IN" alinhado.apk
-          "$BT/apksigner" sign --ks chave.jks --ks-pass pass:motord27 --key-pass pass:motord27 \
+          "$BT/apksigner" sign --ks assinatura.p12 --ks-type PKCS12 --ks-pass pass:motord27 --key-pass pass:motord27 \
             --out ../motor-d27.apk alinhado.apk
-          "$BT/apksigner" verify ../motor-d27.apk
-          rm -f chave.jks
+          rm -f assinatura.p12
+          "$BT/apksigner" verify --print-certs ../motor-d27.apk
 
       - uses: actions/upload-artifact@v4
+        if: env.SEM_CHAVE != '1'
         with:
           name: motor-d27-apk
           path: motor-d27.apk
 
       - name: Publicar na página de releases
+        if: env.SEM_CHAVE != '1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-d27
           name: Motor D27 (APK)
           body: |
-            Baixe o motor-d27.apk no celular e instale (permita "instalar apps desconhecidos" para o navegador). Se tinha a versão 1.0, desinstale antes.
+            Baixe o motor-d27.apk no celular e instale (permita "instalar apps desconhecidos" para o navegador). Daqui em diante o app avisa e se atualiza sozinho. Quem tem a 1.0 ou a 2.0 precisa desinstalar uma última vez.
             O app abre o Motor D27 do GitHub Pages e se atualiza sozinho a cada mudança na pasta d27/.
           files: motor-d27.apk
           make_latest: true

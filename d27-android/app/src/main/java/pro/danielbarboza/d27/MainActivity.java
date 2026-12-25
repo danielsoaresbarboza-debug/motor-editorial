@@ -1,6 +1,10 @@
 package pro.danielbarboza.d27;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.provider.Settings;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
@@ -44,6 +48,58 @@ public class MainActivity extends Activity {
 
     WebView web;
     ValueCallback<Uri[]> retornoArquivo;
+    long baixando = -1;          // download do APK novo
+    Uri apkPendente = null;      // espera a permissão de instalar
+
+    /** Quando o APK novo termina de baixar, abre a instalação. */
+    final BroadcastReceiver fimDownload = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1);
+            if (id != baixando) return;
+            baixando = -1;
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            Uri u = dm.getUriForDownloadedFile(id);
+            if (u == null) { aviso("O download falhou. Tente de novo."); js("window.d27ApkFalhou&&d27ApkFalhou()"); return; }
+            instala(u);
+        }
+    };
+
+    void instala(Uri u) {
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            apkPendente = u;
+            aviso("Permita instalar atualizações do Motor D27 e volte");
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) { }
+            return;
+        }
+        apkPendente = null;
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(u, "application/vnd.android.package-archive");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); } catch (Exception e) { aviso("Não consegui abrir a instalação: " + e.getMessage()); }
+    }
+
+    void js(final String codigo) {
+        runOnUiThread(new Runnable() { public void run() { if (web != null) web.evaluateJavascript(codigo, null); } });
+    }
+
+    int codigoVersao() {
+        try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 0; }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (apkPendente != null && (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls())) instala(apkPendente);
+        js("window.d27Confere&&d27Confere()");   // confere versão nova toda vez que o app volta para a frente
+    }
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(fimDownload); } catch (Exception e) { }
+        super.onDestroy();
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -61,7 +117,7 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " MotorD27App/2");
+        s.setUserAgentString(s.getUserAgentString() + " MotorD27App/" + codigoVersao());
 
         web.addJavascriptInterface(new Ponte(), "D27App");
 
@@ -106,6 +162,9 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < 29) {
             try { requestPermissions(new String[]{"android.permission.WRITE_EXTERNAL_STORAGE"}, 1); } catch (Exception e) { }
         }
+        IntentFilter f = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(fimDownload, f, Context.RECEIVER_EXPORTED);
+        else registerReceiver(fimDownload, f);
         if (b != null) web.restoreState(b); else web.loadUrl(URL);
     }
 
@@ -228,6 +287,34 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String versao() { return "2.0"; }
+        public String versao() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface
+        public int versaoCodigo() { return codigoVersao(); }
+
+        /** Baixa o APK novo (com aviso na barra de notificações) e abre a instalação no fim. */
+        @JavascriptInterface
+        public boolean atualizarApk(String url) {
+            try {
+                if (baixando != -1) { aviso("A atualização já está baixando"); return true; }
+                File destino = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "motor-d27.apk");
+                if (destino.exists()) destino.delete();
+                DownloadManager.Request r = new DownloadManager.Request(Uri.parse(url));
+                r.setTitle("Motor D27");
+                r.setDescription("Baixando a versão nova do aplicativo");
+                r.setMimeType("application/vnd.android.package-archive");
+                r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                r.setDestinationInExternalFilesDir(MainActivity.this, Environment.DIRECTORY_DOWNLOADS, "motor-d27.apk");
+                DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                baixando = dm.enqueue(r);
+                aviso("Baixando a atualização…");
+                return true;
+            } catch (Exception e) {
+                aviso("Não consegui baixar: " + e.getMessage());
+                return false;
+            }
+        }
     }
 }

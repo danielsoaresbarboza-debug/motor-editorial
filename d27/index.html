@@ -59,7 +59,7 @@ textarea.txt{font:17px/1.55 "BSC",system-ui,sans-serif;min-height:150px}
 
 <header class="topo">
   <div class="marca"><div class="logo"></div><div><b>Motor D27</b><small>Carrossel · @danielbarboza.pro</small></div></div>
-  <span class="chip" id="versao">v1.4</span>
+  <span class="chip" id="versao">v1.5</span>
 </header>
 
 <!-- ============ CRIAR ============ -->
@@ -116,7 +116,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;heigh
 input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:#2E241A}
 input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:#FBA122}
 input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#FFF3E2}
-.acoes{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4;display:grid;grid-template-columns:1.3fr 1.2fr .8fr;gap:6px;padding:8px;margin:6px 0 0;background:rgba(21,16,9,.94);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px}
+.acoes{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4;display:grid;grid-template-columns:1.25fr 1.2fr .6fr .9fr;gap:6px;padding:8px;margin:6px 0 0;background:rgba(21,16,9,.94);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:999px}
 .acoes .btn{min-height:42px;padding:0 10px;font-size:14px}
 </style>
 <section class="tela" id="t-slides">
@@ -156,6 +156,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
           <p class="d" id="fotoNota"></p>
           <div class="lin" style="margin-bottom:8px">
             <button class="btn sm fan" id="pFoto"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-8 8"/></svg><span>Galeria</span></button>
+            <button class="btn sm pri" id="pBusca"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Buscar foto</button>
             <a class="btn sm" id="pPin" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Pinterest</a>
             <button class="btn sm" id="pRec" style="display:none">+ Recorte (PNG)</button>
             <button class="btn sm" id="tFoto">Sem foto</button>
@@ -183,6 +184,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       <button class="btn pri" id="baixarTodos">↓ Baixar todos</button>
       <button class="btn" id="compartilhar"><svg class="ic" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Compartilhar</button>
       <button class="btn" id="verTodas">Ver</button>
+      <button class="btn" id="autoFotos" title="Procura uma foto para cada slide que ainda está sem">Fotos auto</button>
     </div>
   </div>
 </section>
@@ -250,6 +252,16 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 @keyframes gira{to{transform:rotate(360deg)}}
 </style>
 <div id="aviso" role="status"><span class="gira" id="avisoGira"></span><p id="avisoTxt"></p><button class="btn pri sm" id="avisoBtn" hidden>Atualizar</button></div>
+<style>
+#busca{position:fixed;inset:0;z-index:9;background:rgba(10,8,6,.97);display:none;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 14px 14px}
+#busca.on{display:flex}
+#busca .lin input{flex:1;min-height:46px;border-radius:999px;border:1px solid var(--line);background:#0B0806;color:var(--tx);padding:0 16px;font:16px "BSC",system-ui}
+#grade{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px;align-content:start}
+#grade button{padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#1B150F;aspect-ratio:3/4;position:relative}
+#grade button img{width:100%;height:100%;object-fit:cover;display:block}
+#grade button span{position:absolute;left:0;right:0;bottom:0;font-size:11px;padding:3px 6px;background:rgba(0,0,0,.6);color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+</style>
+<div id="busca"><div class="lin"><input id="qBusca" placeholder="O que procurar (melhor em inglês: man camera dark)"><button class="btn pri" id="goBusca">Buscar</button><button class="btn" id="xBusca">Fechar</button></div><div class="msg" id="msgBusca"></div><div id="grade"></div></div>
 <div id="ver"><button class="btn pri" id="fecharVer">Fechar · toque e segure para salvar</button><div id="verImgs"></div></div>
 <input type="file" id="arquivo" accept="image/*" hidden>
 
@@ -257,7 +269,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 'use strict';
 {
-const VERSAO = 'v1.4';
+const VERSAO = 'v1.5';
 /* =========================================================
    Motor D27 — carrossel 1080×1440 (3:4, formato novo do Instagram)
    ========================================================= */
@@ -361,6 +373,7 @@ function normaliza(j){
     const fc = campo(s,['foto','imagem','image','photo']);
     const base = novoSlide({ texto:t, fundo: ['escuro','marrom','claro'].includes(s.fundo)?s.fundo:null,
       foto: !!(fc || s.tipo==='foto' || s.tipo==='imagem'), nota: typeof fc==='string'?fc:(s.tema||s.imgSuggestion||s.imgBusca||'') });
+    if (s.busca || s.imgBusca) base.busca = String(s.busca||s.imgBusca);
     // modelos do Canva: "layout" (ou "modelo"/"tipo") escolhe o desenho; os campos vêm com os mesmos nomes
     let lay = String(s.layout||s.modelo||s.tipo||'').toLowerCase().replace(/[_ ]/g,'-');
     const APELIDO = {'foto-embaixo':'foto-baixo','foto-cima':'foto-topo','foto-em-cima':'foto-topo','numerada':'lista','cta':'chamada','para-lembrar':'citacao','final':'fecho','imagem-palavra':'iu-palavra','imagem-foto':'iu-foto','imagem-texto':'iu-texto','capa-reels':'reels','tweet':'twitter','texto-twitter':'twitter'};
@@ -729,6 +742,46 @@ syncFoto = [
 ];
 $('#fotoReset').onclick=()=>{ Object.assign(sF(),{fx:.5,fy:.5,zoom:1}); syncFoto.forEach(f=>f()); desenhaAtual(); salva(); };
 let slotFoto='f';
+/* ---------- busca de fotos livres (Openverse + Wikimedia Commons) ---------- */
+async function buscaFotos(q){
+  const res=[];
+  try{ const r=await fetch('https://api.openverse.org/v1/images/?page_size=30&mature=false&q='+encodeURIComponent(q)); if (r.ok){ const j=await r.json(); for (const x of j.results||[]) if (!x.width || x.width>=900) res.push({url:x.url, mini:x.thumbnail||x.url, autor:x.creator||'', lic:x.license?('CC '+String(x.license).toUpperCase()+' '+(x.license_version||'')).trim():'', fonte:'Openverse'}); } }catch(e){}
+  if (res.length<10){
+    try{ const u='https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1600';
+      const r=await fetch(u); if (r.ok){ const j=await r.json(); const ps=Object.values((j.query&&j.query.pages)||{}).sort((a,b)=>(a.index||0)-(b.index||0)); const limpa=h=>String(h||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+        for (const pg of ps){ const ii=pg.imageinfo&&pg.imageinfo[0]; if (!ii||!ii.thumburl) continue; if (ii.width && ii.width<900) continue; const md=ii.extmetadata||{};
+          res.push({url:ii.thumburl, mini:ii.thumburl.replace(/\/(\d+)px-/,'/400px-'), autor:limpa(md.Artist&&md.Artist.value).slice(0,60), lic:limpa(md.LicenseShortName&&md.LicenseShortName.value), fonte:'Wikimedia'}); } } }catch(e){}
+  }
+  const v=new Set(); return res.filter(x=>x.url && !v.has(x.url) && v.add(x.url));
+}
+async function poeFotoUrl(sl, x){
+  try{ const r=await fetch(x.url,{mode:'cors'}); if(!r.ok) return false; const b=await r.blob(); if(!b.type.startsWith('image/')) return false;
+    const im=await blobImg(b); if(!im) return false; FOTOS[sl.id]=im; Object.assign(sl,{foto:true,fx:.5,fy:.5,zoom:1, credito:(x.autor||'autor desconhecido')+(x.lic?' ('+x.lic+')':'')}); fotoPut(sl.id,b);
+    atualizaCreditos(); salva(); return true; }catch(e){ return false; }
+}
+function atualizaCreditos(){
+  if (!C) return; const cr=[...new Set(C.slides.filter(s=>s.credito && FOTOS[s.id]).map(s=>s.credito))];
+  let leg=(C.legenda||'').replace(/\n*Fotos: .*$/s,''); if (cr.length) leg=leg.replace(/\s+$/,'')+'\n\nFotos: '+cr.join(', ');
+  C.legenda=leg; const l=$('#legenda'); if (l) { l.value=leg; contaLeg(); }
+}
+const termoBusca = sl => (sl.busca || sl.nota || (sl.titulo||sl.palavra||sl.texto||'').replace(/\*\*|==/g,'')).replace(/\s+/g,' ').trim().slice(0,80);
+async function mostraBusca(q){
+  $('#qBusca').value=q; $('#msgBusca').textContent='Procurando…'; $('#grade').innerHTML='';
+  const res=await buscaFotos(q);
+  $('#msgBusca').textContent = res.length ? 'Toque numa foto para usar. Fotos livres: o crédito vai sozinho para a legenda.' : 'Nada encontrado. Tente outras palavras (em inglês costuma achar mais) ou use o Pinterest.';
+  for (const x of res){ const b=document.createElement('button'); const im=document.createElement('img'); im.loading='lazy'; im.src=x.mini; b.appendChild(im); const sp=document.createElement('span'); sp.textContent=x.autor||x.fonte; b.appendChild(sp);
+    b.onclick=async()=>{ $('#msgBusca').textContent='Baixando a foto…'; const ok=await poeFotoUrl(sF(), x); if (ok){ $('#busca').classList.remove('on'); abreSlide(); } else $('#msgBusca').textContent='Essa foto não baixou. Tente outra.'; };
+    $('#grade').appendChild(b); }
+}
+$('#pBusca').onclick=()=>{ $('#busca').classList.add('on'); mostraBusca(termoBusca(sF())); };
+$('#goBusca').onclick=()=>mostraBusca($('#qBusca').value);
+$('#qBusca').addEventListener('keydown', e=>{ if (e.key==='Enter') mostraBusca($('#qBusca').value); });
+$('#xBusca').onclick=()=>$('#busca').classList.remove('on');
+$('#autoFotos').onclick=async()=>{ const b=$('#autoFotos'); b.disabled=true; let n=0, f=0;
+  const alvo=C.slides.filter(sl=>sl.foto && !FOTOS[sl.id]);
+  for (const sl of alvo){ b.textContent=`Foto ${n+f+1}/${alvo.length}…`; const res=await buscaFotos(termoBusca(sl)); let ok=false; for (const x of res.slice(0,4)){ if (await poeFotoUrl(sl,x)){ ok=true; break; } } ok?n++:f++; }
+  b.textContent='Fotos auto'; b.disabled=false; montaTira(); abreSlide();
+  if (alvo.length) { vaiPara('slides'); } };
 $('#pFoto').onclick=()=>{ slotFoto='f'; $('#arquivo').value=''; $('#arquivo').click(); };
 $('#pRec').onclick=()=>{ slotFoto='r'; $('#arquivo').value=''; $('#arquivo').click(); };
 $('#tFoto').onclick=()=>{ const sl=sF(); sl.foto=false; delete FOTOS[sl.id]; fotoDel(sl.id); salva(); abreSlide(); };
@@ -834,7 +887,7 @@ const EXEMPLO = {carrossel:{
   legenda:'Nem todo gosto precisa virar profissão. Às vezes, testar de perto mostra o que o trabalho tem além dos melhores momentos.'
 }};
 const EXEMPLOS = {...EXEMPLOS_, twitter: EXEMPLO};
-const GUIA = "# Guia do JSON — Motor D27 (todos os modelos)\n\nVocê escreve conteúdos para o Motor D27 (@danielbarboza.pro). Entregue SEMPRE um único bloco ```json``` válido, sem comentários. O Motor desenha tudo: fontes, cores, identificação, setas \"Continue\" e \"Leia a Legenda\", quebras de linha e tamanho da letra. Você só escreve o texto, escolhe o modelo de cada slide e marca os destaques.\n\n## Estrutura\n\n```json\n{\"carrossel\": {\n  \"modelo\": \"completo\",\n  \"titulo\": \"nome interno\",\n  \"fundo\": \"escuro\",\n  \"slides\": [ { \"layout\": \"capa\", \"titulo\": \"...\", \"subtitulo\": \"...\", \"foto\": \"descrição da foto\" } ],\n  \"legenda\": \"texto da legenda do post\"\n}}\n```\n\n| Campo | Valores |\n|---|---|\n| `modelo` | `twitter` · `completo` · `curto` · `imagem` (imagem única) · `reels` (capa de Reels) |\n| `fundo` | `escuro` · `marrom` · `claro` · `alternado` (no carrossel) ou `escuro` · `marrom` · `claro` (num slide) |\n| `foto` | descrição da foto que o Daniel vai procurar. Liga o espaço da foto |\n\n## Marcação do texto (vale em todos os campos)\n- `**palavras**` = negrito\n- `==palavras==` = amarelo em degradê (nos títulos em caixa alta, o destaque é o amarelo)\n- `==**palavras**==` = amarelo e negrito\n- `\\n\\n` = novo parágrafo · `\\n` = quebra de linha forçada (só quando faz parte do sentido)\n- No máximo 2 trechos destacados por slide.\n\n## Layouts e campos\n\n### Carrossel completo / curto\n| `layout` | Campos | Quando usar | Limites |\n|---|---|---|---|\n| `capa` | `titulo`, `subtitulo`, `foto`, `alinhar` (`direita` opcional) | 1º slide: foto inteira, título em caixa alta | título 6–12 palavras; subtítulo até 20 |\n| `foto-topo` | `etiqueta`, `titulo`, `corpo`, `foto` | foto em cima, explicação embaixo | título até 20; corpo até 45 |\n| `foto-baixo` | `etiqueta`, `titulo`, `corpo`, `foto` | pergunta ou desafio em cima, foto embaixo | título até 16; corpo até 30 |\n| `texto-foto` | `titulo`, `corpo`, `foto` | texto sobre a foto escurecida (revelação, explicação) | título até 14; corpo até 70 |\n| `lista` | `titulo`, `subtitulo`, `itens`, `foto` (opcional, vira faixa no topo) | passos, perguntas, checklist (3 ou 4 itens) | item até 10 palavras; texto do item até 25 |\n| `texto` | `etiqueta`, `titulo`, `subtitulo` | frase forte sem foto | título até 22; subtítulo até 20 |\n| `citacao` | `etiqueta`, `titulo`, `citacao`, `foto` | \"Para lembrar\": prompt, frase para copiar | citação até 35 |\n| `chamada` | `chamada` (`salvar` · `enviar` · `curtir` · `comentar` · `conversar` · `seguir`); opcionais `etiqueta`, `titulo`, `destaque`, `subtitulo` | penúltimo ou último slide; sem os opcionais usa o texto padrão do Canva | — |\n| `fecho` | `corpo` | texto final curto com a linha de luz | até 45 |\n| `twitter` | `texto` (e `foto` opcional) | slide no estilo tweet | até 60 (30 com foto) |\n\n`itens` pode ser lista de textos ou de objetos: `[{\"titulo\":\"Troque a ferramenta.\",\"texto\":\"Se você sempre começa no computador...\"}]`.\n\n### Imagem única (`\"modelo\":\"imagem\"`, um slide só)\n| `layout` | Campos |\n|---|---|\n| `iu-texto` | `etiqueta`, `titulo` (caixa alta), `subtitulo`; use `fundo` escuro, claro ou marrom |\n| `iu-foto` | `titulo`, `subtitulo`, `foto`; opcionais `creditoNome` (\"Thomas Edison\") e `creditoInfo` (\"Inventor e Empresário Americano\") |\n| `iu-palavra` | `palavra` (uma palavra gigante), `subtitulo`, `foto`; opcionais `creditoNome`, `creditoInfo`. O Daniel pode pôr um recorte PNG da pessoa por cima da palavra |\n\n### Capa de Reels (`\"modelo\":\"reels\"`, 1080 × 1920)\n| `layout` | Campos |\n|---|---|\n| `reels` | `etiqueta` (pergunta curta, ex.: \"Realidade ou ficção?\"), `titulo` (caixa alta, 8–14 palavras), `subtitulo` (até 15), `foto`, `serie` (opcional; padrão \"Análises de Cases\") |\n\nPara testar vários ganchos, mande vários slides `reels` no mesmo JSON (uma capa por slide).\n\n## Exemplo (carrossel completo)\n```json\n{\"carrossel\":{\"modelo\":\"completo\",\"titulo\":\"Fotografia no GTA\",\"fundo\":\"escuro\",\"slides\":[\n {\"layout\":\"capa\",\"titulo\":\"Dá para aprender ==fotografia== jogando ==GTA 6==?\",\"subtitulo\":\"Olhe as próximas **fotos** como se fosse você **atrás da câmera**.\",\"foto\":\"cidade à noite vista do alto\"},\n {\"layout\":\"foto-baixo\",\"fundo\":\"claro\",\"etiqueta\":\"Antes | A piscina\",\"titulo\":\"Parece que tem alguma coisa errada nessa **fotografia**?\",\"corpo\":\"Olhe os dois **círculos vermelhos** na borda da piscina.\",\"foto\":\"piscina vista de cima\"},\n {\"layout\":\"texto-foto\",\"titulo\":\"A piscina era a mesma. O que mudou foi o **enquadramento**.\",\"corpo\":\"Isso se chama **composição simétrica**.\",\"foto\":\"piscina centralizada\"},\n {\"layout\":\"lista\",\"titulo\":\"Antes de comprar\",\"subtitulo\":\"Três perguntas que podem evitar uma compra desnecessária.\",\"itens\":[\"O que eu observei de fato?\",\"Que outra coisa pode explicar isso?\",\"Qual é o teste mais barato pra tirar a dúvida?\"]},\n {\"layout\":\"chamada\",\"chamada\":\"salvar\"}\n],\"legenda\":\"...\"}}\n```\n\n## Regras\n- O último slide recebe \"Leia a Legenda\" sozinho; os outros, \"Continue\". Não escreva isso no texto.\n- Nunca invente números, datas ou citações.\n- JSON válido: aspas retas nas chaves; dentro do texto pode usar aspas curvas “assim”.\n";
+const GUIA = "# Guia do JSON — Motor D27 (todos os modelos)\n\nVocê escreve conteúdos para o Motor D27 (@danielbarboza.pro). Entregue SEMPRE um único bloco ```json``` válido, sem comentários. O Motor desenha tudo: fontes, cores, identificação, setas \"Continue\" e \"Leia a Legenda\", quebras de linha e tamanho da letra. Você só escreve o texto, escolhe o modelo de cada slide e marca os destaques.\n\n## Estrutura\n\n```json\n{\"carrossel\": {\n  \"modelo\": \"completo\",\n  \"titulo\": \"nome interno\",\n  \"fundo\": \"escuro\",\n  \"slides\": [ { \"layout\": \"capa\", \"titulo\": \"...\", \"subtitulo\": \"...\", \"foto\": \"descrição da foto\" } ],\n  \"legenda\": \"texto da legenda do post\"\n}}\n```\n\n| Campo | Valores |\n|---|---|\n| `modelo` | `twitter` · `completo` · `curto` · `imagem` (imagem única) · `reels` (capa de Reels) |\n| `fundo` | `escuro` · `marrom` · `claro` · `alternado` (no carrossel) ou `escuro` · `marrom` · `claro` (num slide) |\n| `foto` | descrição da foto em português. Liga o espaço da foto |\n| `busca` | 2 a 5 palavras **em inglês** para a busca automática de foto livre (ex.: `man holding camera dark`). Use em todo slide com foto |\n\n## Marcação do texto (vale em todos os campos)\n- `**palavras**` = negrito\n- `==palavras==` = amarelo em degradê (nos títulos em caixa alta, o destaque é o amarelo)\n- `==**palavras**==` = amarelo e negrito\n- `\\n\\n` = novo parágrafo · `\\n` = quebra de linha forçada (só quando faz parte do sentido)\n- No máximo 2 trechos destacados por slide.\n\n## Layouts e campos\n\n### Carrossel completo / curto\n| `layout` | Campos | Quando usar | Limites |\n|---|---|---|---|\n| `capa` | `titulo`, `subtitulo`, `foto`, `alinhar` (`direita` opcional) | 1º slide: foto inteira, título em caixa alta | título 6–12 palavras; subtítulo até 20 |\n| `foto-topo` | `etiqueta`, `titulo`, `corpo`, `foto` | foto em cima, explicação embaixo | título até 20; corpo até 45 |\n| `foto-baixo` | `etiqueta`, `titulo`, `corpo`, `foto` | pergunta ou desafio em cima, foto embaixo | título até 16; corpo até 30 |\n| `texto-foto` | `titulo`, `corpo`, `foto` | texto sobre a foto escurecida (revelação, explicação) | título até 14; corpo até 70 |\n| `lista` | `titulo`, `subtitulo`, `itens`, `foto` (opcional, vira faixa no topo) | passos, perguntas, checklist (3 ou 4 itens) | item até 10 palavras; texto do item até 25 |\n| `texto` | `etiqueta`, `titulo`, `subtitulo` | frase forte sem foto | título até 22; subtítulo até 20 |\n| `citacao` | `etiqueta`, `titulo`, `citacao`, `foto` | \"Para lembrar\": prompt, frase para copiar | citação até 35 |\n| `chamada` | `chamada` (`salvar` · `enviar` · `curtir` · `comentar` · `conversar` · `seguir`); opcionais `etiqueta`, `titulo`, `destaque`, `subtitulo` | penúltimo ou último slide; sem os opcionais usa o texto padrão do Canva | — |\n| `fecho` | `corpo` | texto final curto com a linha de luz | até 45 |\n| `twitter` | `texto` (e `foto` opcional) | slide no estilo tweet | até 60 (30 com foto) |\n\n`itens` pode ser lista de textos ou de objetos: `[{\"titulo\":\"Troque a ferramenta.\",\"texto\":\"Se você sempre começa no computador...\"}]`.\n\n### Imagem única (`\"modelo\":\"imagem\"`, um slide só)\n| `layout` | Campos |\n|---|---|\n| `iu-texto` | `etiqueta`, `titulo` (caixa alta), `subtitulo`; use `fundo` escuro, claro ou marrom |\n| `iu-foto` | `titulo`, `subtitulo`, `foto`; opcionais `creditoNome` (\"Thomas Edison\") e `creditoInfo` (\"Inventor e Empresário Americano\") |\n| `iu-palavra` | `palavra` (uma palavra gigante), `subtitulo`, `foto`; opcionais `creditoNome`, `creditoInfo`. O Daniel pode pôr um recorte PNG da pessoa por cima da palavra |\n\n### Capa de Reels (`\"modelo\":\"reels\"`, 1080 × 1920)\n| `layout` | Campos |\n|---|---|\n| `reels` | `etiqueta` (pergunta curta, ex.: \"Realidade ou ficção?\"), `titulo` (caixa alta, 8–14 palavras), `subtitulo` (até 15), `foto`, `serie` (opcional; padrão \"Análises de Cases\") |\n\nPara testar vários ganchos, mande vários slides `reels` no mesmo JSON (uma capa por slide).\n\n## Exemplo (carrossel completo)\n```json\n{\"carrossel\":{\"modelo\":\"completo\",\"titulo\":\"Fotografia no GTA\",\"fundo\":\"escuro\",\"slides\":[\n {\"layout\":\"capa\",\"titulo\":\"Dá para aprender ==fotografia== jogando ==GTA 6==?\",\"subtitulo\":\"Olhe as próximas **fotos** como se fosse você **atrás da câmera**.\",\"foto\":\"cidade à noite vista do alto\",\"busca\":\"city skyline night aerial\"},\n {\"layout\":\"foto-baixo\",\"fundo\":\"claro\",\"etiqueta\":\"Antes | A piscina\",\"titulo\":\"Parece que tem alguma coisa errada nessa **fotografia**?\",\"corpo\":\"Olhe os dois **círculos vermelhos** na borda da piscina.\",\"foto\":\"piscina vista de cima\"},\n {\"layout\":\"texto-foto\",\"titulo\":\"A piscina era a mesma. O que mudou foi o **enquadramento**.\",\"corpo\":\"Isso se chama **composição simétrica**.\",\"foto\":\"piscina centralizada\"},\n {\"layout\":\"lista\",\"titulo\":\"Antes de comprar\",\"subtitulo\":\"Três perguntas que podem evitar uma compra desnecessária.\",\"itens\":[\"O que eu observei de fato?\",\"Que outra coisa pode explicar isso?\",\"Qual é o teste mais barato pra tirar a dúvida?\"]},\n {\"layout\":\"chamada\",\"chamada\":\"salvar\"}\n],\"legenda\":\"...\"}}\n```\n\n## Regras\n- O último slide recebe \"Leia a Legenda\" sozinho; os outros, \"Continue\". Não escreva isso no texto.\n- Nunca invente números, datas ou citações.\n- JSON válido: aspas retas nas chaves; dentro do texto pode usar aspas curvas “assim”.\n";
 
 /* ---------- início ---------- */
 (async()=>{

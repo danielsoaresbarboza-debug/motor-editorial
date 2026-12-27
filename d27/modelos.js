@@ -26,7 +26,7 @@ const MC = document.createElement('canvas').getContext('2d');
 const CACHE = new Map();
 function fonte(st, s){ return `${st.it?'italic ':''}${st.b?st.wb:st.wn} ${s}px ${st.fam}`; }
 function mede(t, b, s, st){
-  const k = st.fam+st.wn+st.wb+(st.it?1:0)+st.ls+'|'+t+'|'+b+'|'+s;
+  const k = st.fam+st.wn+st.wb+(st.it?1:0)+st.ls+(st.caps?'C':'')+'|'+t+'|'+b+'|'+s;
   let v = CACHE.get(k);
   if (v===undefined){ MC.font = fonte({...st,b}, s); try{ MC.letterSpacing = (st.ls*s)+'px'; }catch(e){} v = MC.measureText(st.caps?t.toUpperCase():t).width; CACHE.set(k,v); }
   return v;
@@ -78,7 +78,7 @@ function quebra(ws, s, maxW, st, cheio){
         if (nw===1 && n>2) c+=12;
       } else {
         c=0; if (nw===1 && n>1) c+=90;
-        const r=w/maxW; if (r<.38 && n>3) c+=(.38-r)*160;
+        const r=w/maxW; if (st.tit){ if (r<.5 && n>2) c+=(.5-r)*200; } else if (r<.38 && n>3) c+=(.38-r)*160;
       }
       if (w>maxW) c+=10000;
       if (best[i]+c<best[j]){ best[j]=best[i]+c; prev[j]=i; }
@@ -134,8 +134,8 @@ function pinta(ctx, lay, x, y, w, st){
 
 /* ---------------- estilos medidos no Canva ---------------- */
 const E = {
-  tituloCaps: (s=93)=>({fam:'BCOND', wn:700, wb:700, tudoB:true, caps:true, ls:-0.016, lh:0.9, s, min:Math.round(s*0.7), par:0.3}),
-  tituloMisto:(s=65)=>({fam:'BCOND', wn:400, wb:700, ls:-0.03, lh:0.97, s, min:Math.round(s*0.75), par:0.4}),
+  tituloCaps: (s=93)=>({tit:true, fam:'BCOND', wn:700, wb:700, tudoB:true, caps:true, ls:-0.016, lh:0.9, s, min:Math.round(s*0.7), par:0.3}),
+  tituloMisto:(s=65)=>({tit:true, fam:'BCOND', wn:300, wb:700, ls:-0.045, lh:0.97, s, min:Math.round(s*0.75), par:0.4}),
   subtitulo:  (s=37)=>({fam:'BARLOW', wn:400, wb:700, ls:0, lh:1.46, s, min:Math.round(s*0.8), par:0.6}),
   corpo:      (s=34.5)=>({fam:'BSC2', wn:400, wb:700, ls:0, lh:1.22, s, min:Math.round(s*0.8), par:0.8}),
   etiqueta:   (s=50)=>({fam:'BEBAS', wn:400, wb:400, ls:-0.005, lh:0.9, s, caps:true}),
@@ -156,7 +156,8 @@ function fundo(ctx, env, tema){ const T=COR[tema]; const im=env.IMG[T.bg]; if (i
 function foto(ctx, env, sl, slot, x, y, w, h, raio, tema){
   const im = env.foto(sl, slot);
   ctx.save(); if (raio) { rr(ctx,x,y,w,h,raio); ctx.clip(); } else { ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip(); }
-  if (im){
+  if (im && im._pronto){ ctx.drawImage(im, x, y, w, h); }
+  else if (im){
     const o = (slot==='r' ? sl : sl) ; // o recorte usa o mesmo enquadramento da foto (alinha com ela)
     const e=Math.max(w/im.width, h/im.height)*(o.zoom||1), dw=im.width*e, dh=im.height*e;
     ctx.drawImage(im, x+(w-dw)*(o.fx??.5), y+(h-dh)*(o.fy??.5), dw, dh);
@@ -170,6 +171,26 @@ function foto(ctx, env, sl, slot, x, y, w, h, raio, tema){
   ctx.restore();
   if (env.registraFoto && slot!=='r') env.registraFoto(sl, {x,y,w,h});
 }
+/* Desfoque atrás do texto: desfoca a foto só na área do texto, com borda suave
+   (oval/retângulo arredondado do tamanho do bloco) e um véu escuro leve. */
+function desfoque(ctx, env, x, y, w, h, opt={}){
+  if (w<=0 || h<=0) return;
+  const pad=opt.pad??46, X=Math.max(0,x-pad), Y=Math.max(0,y-pad), W=Math.min(env.W,x+w+pad)-X, H2=Math.min(env.H,y+h+pad)-Y;
+  if (W<=0||H2<=0) return;
+  const t=document.createElement('canvas'); t.width=W; t.height=H2; const c=t.getContext('2d');
+  try{ c.filter=`blur(${opt.raio||16}px)`; }catch(e){}
+  c.drawImage(ctx.canvas, X-14, Y-14, W+28, H2+28, -14, -14, W+28, H2+28);
+  c.filter='none';
+  if (opt.veu!==0){ c.fillStyle=`rgba(0,0,0,${opt.veu??0.22})`; c.fillRect(0,0,W,H2); }
+  const m=document.createElement('canvas'); m.width=W; m.height=H2; const mc=m.getContext('2d');
+  const f=Math.min(pad, 60);
+  try{ mc.filter=`blur(${f*0.55}px)`; }catch(e){}
+  mc.fillStyle='#000'; rr(mc, f*0.7, f*0.7, W-f*1.4, H2-f*1.4, Math.min(W,H2)*0.35); mc.fill();
+  mc.filter='none';
+  c.globalCompositeOperation='destination-in'; c.drawImage(m,0,0);
+  ctx.drawImage(t, X, Y);
+}
+function grao(ctx, env, alfa=0.55){ const g=env.IMG['grao']; if (!g) return; ctx.save(); ctx.globalAlpha=alfa; ctx.drawImage(g, 0, env.H-g.height, env.W, g.height); ctx.restore(); }
 // escurecimento para texto sobre foto (substitui as "manchas" pretas do Canva)
 function sombraBaixo(ctx, env, de, ate, forca=0.92){
   const g=ctx.createLinearGradient(0,de,0,ate); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(0.55,`rgba(0,0,0,${forca*0.75})`); g.addColorStop(1,`rgba(0,0,0,${forca})`);
@@ -182,6 +203,8 @@ function sombraLado(ctx, env, lado='l', forca=0.75){
 // identificação pequena (avatar 49 px + nome + @), medida no Canva
 function perfil(ctx, env, x, y, tema, opt={}){
   const T=COR[tema], a=opt.a||49, k=a/49;
+  const png = env.IMG[T.claro ? 'perfil-p-claro' : 'perfil-p-escuro'];
+  if (png && !opt.cargo && !opt.cor){ const w=260.7*k, h=73.3*k; ctx.drawImage(png, x-6*k, y-10*k, w, h); return; }
   if (!T.claro){ const g=ctx.createRadialGradient(x+a*2,y+a/2,4,x+a*2,y+a/2,a*3.2); g.addColorStop(0,'rgba(0,0,0,0.42)'); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=g; ctx.fillRect(x-a,y-a*2,a*6,a*5); }
   const im=env.IMG['avatar']; if (im) ctx.drawImage(im, x, y, a, a);
   const c=opt.cor||T.perfil, fs=13.9*k, tx=x+a+7*k;
@@ -212,6 +235,12 @@ function continua(ctx, env, tema){
   const m = n==='seta-claro' ? {ow:573,l:28,r:571,t:50} : {ow:532,l:26,r:530,t:45};
   const k=im.width/m.ow, e=(504*0.349)/((m.r-m.l)*k);
   ctx.drawImage(im, Math.round(986-m.r*k*e), Math.round((env.H-195)-m.t*k*e), im.width*e, im.height*e);
+}
+function continuaTopo(ctx, env, tema){
+  const T=COR[tema]; const n = T.claro ? 'seta-claro' : 'seta-escuro'; const im=env.IMG[n]; if (!im) return;
+  const m = n==='seta-claro' ? {ow:573,l:28,r:571,t:50} : {ow:532,l:26,r:530,t:45};
+  const k=im.width/m.ow, e=(504*0.349)/((m.r-m.l)*k);
+  ctx.drawImage(im, Math.round(986-m.r*k*e), Math.round(78-m.t*k*e), im.width*e, im.height*e);
 }
 function legenda(ctx, env, tema, cx, top, esc=1){
   const T=COR[tema]; const im=env.IMG[T.claro?'legenda-claro':'legenda-escuro']; if (!im) return;
@@ -264,9 +293,12 @@ L['capa'] = { nome:'Capa com foto', grupo:'Carrossel', campos:['titulo','subtitu
     const ws = 620, xs = dir ? MX+CW-ws : MX;
     const sub = bloco(null, sl.subtitulo, xs, 0, ws, E.subtitulo());
     const fim = env.H-250, ySub = fim-sub.h;
-    const tit = bloco(null, sl.titulo, MX, 0, CW, E.tituloCaps(93), 420);
+    const TW = 740, xt = dir ? MX+CW-TW : MX;
+    const tit = bloco(null, sl.titulo, xt, 0, TW, E.tituloCaps(93), 420);
     const yTit = ySub - 18 - tit.h;
-    bloco(ctx, sl.titulo, MX, yTit, CW, {...E.tituloCaps(93), cor:'#FFFFFF', al}, 420);
+    grao(ctx, env, 0.45);
+    if (sl.desfoque!==false) desfoque(ctx, env, MX, yTit, CW, (ySub+sub.h)-yTit, {veu:0.18});
+    bloco(ctx, sl.titulo, xt, yTit, TW, {...E.tituloCaps(93), cor:'#FFFFFF', al}, 420);
     bloco(ctx, sl.subtitulo, xs, ySub, ws, {...E.subtitulo(), cor:'#FFFFFF', al});
     perfil(ctx, env, 75, 75, 'escuro');
     rodape(ctx, env, sl, 'escuro', ultimo);
@@ -280,13 +312,16 @@ L['foto-baixo'] = { nome:'Texto em cima, foto embaixo', grupo:'Carrossel', campo
     const t = bloco(ctx, sl.titulo, MX, y, CW, {...E.tituloMisto(65), cor:T.tx, corB:T.txB}, 300); y += t.h + 14;
     const c = bloco(ctx, sl.corpo, MX, y, CW-15, {...E.corpo(), cor:T.tx, corB:T.txB}, 260); y += c.h + 34;
     const fy = Math.max(y, 520); foto(ctx, env, sl, 'f', MX-10, fy, CW+20, env.H-fy+40, 20, tema);
-    rodape(ctx, env, sl, 'escuro', ultimo);
+    if (ultimo) legenda(ctx, env, 'escuro', env.W/2, env.H-323); else continuaTopo(ctx, env, tema);
   }};
 // FOTO EM CIMA: foto no topo, etiqueta, título misto, texto, perfil embaixo
 L['foto-topo'] = { nome:'Foto em cima, texto embaixo', grupo:'Carrossel', campos:['etiqueta','titulo','corpo'], foto:true,
   desenha(ctx, env, sl, tema, ultimo){
     const T=COR[tema]; fundo(ctx, env, tema);
-    const fh = Math.round(env.H*(sl.alt||0.476)); foto(ctx, env, sl, 'f', MX, -20, CW, fh+20, 20, tema);
+    // a foto encolhe se o texto for longo, para não encostar na identificação
+    const precisa = (sl.etiqueta?86:0) + bloco(null, sl.titulo, MX+2, 0, CW, E.tituloMisto(65), 230).h + 30 + bloco(null, sl.corpo, MX+2, 0, 760, E.corpo()).h + 34;
+    let fh = Math.round(env.H*(sl.alt||0.52)); fh = Math.max(Math.round(env.H*0.30), Math.min(fh, env.H-250-precisa));
+    foto(ctx, env, sl, 'f', MX, -20, CW, fh+20, 20, tema);
     let y = fh + 34; y += etiqueta(ctx, MX+15, y, sl.etiqueta); y += sl.etiqueta?20:0;
     const t = bloco(ctx, sl.titulo, MX+2, y, CW, {...E.tituloMisto(65), cor:T.tx, corB:T.txB}, 230); y += t.h + 30;
     bloco(ctx, sl.corpo, MX+2, y, 760, {...E.corpo(), cor:T.tx, corB:T.txB}, env.H-275-y);
@@ -297,7 +332,9 @@ L['foto-topo'] = { nome:'Foto em cima, texto embaixo', grupo:'Carrossel', campos
 L['texto-foto'] = { nome:'Texto sobre a foto', grupo:'Carrossel', campos:['titulo','corpo'], foto:true,
   desenha(ctx, env, sl, tema, ultimo){
     foto(ctx, env, sl, 'f', 0, 0, env.W, env.H, 0, tema); sombraLado(ctx, env, 'l', 0.82); sombraBaixo(ctx, env, env.H*0.6, env.H, 0.7);
-    let y=387; const t=bloco(ctx, sl.titulo, MX, y, 520, {...E.tituloMisto(65), cor:'#F9F9F9', corB:'#FFFFFF'}, 320); y+=t.h+26;
+    let y=387; grao(ctx, env, 0.4);
+    if (sl.desfoque!==false){ const t0=bloco(null, sl.titulo, MX, y, 520, E.tituloMisto(65), 320), c0=bloco(null, sl.corpo, MX, 0, 650, E.corpo(), env.H-275-(y+t0.h+26)); desfoque(ctx, env, MX, y, 650, t0.h+26+c0.h, {veu:0.22}); }
+    const t=bloco(ctx, sl.titulo, MX, y, 520, {...E.tituloMisto(65), cor:'#F9F9F9', corB:'#FFFFFF'}, 320); y+=t.h+26;
     bloco(ctx, sl.corpo, MX, y, 650, {...E.corpo(), cor:'#FFFFFF'}, env.H-275-y);
     perfil(ctx, env, 100, env.H-178, 'escuro');
     rodape(ctx, env, sl, 'escuro', ultimo);
@@ -383,6 +420,26 @@ L['fecho'] = { nome:'Fecho (texto final)', grupo:'Carrossel', campos:['corpo'],
     for (const [t,c] of parts){ ctx.fillStyle=c; ctx.fillText(t,x,1375); x+=ctx.measureText(t).width; } ctx.restore();
   }};
 
+// FOTO AO LADO: etiqueta + título em cima, foto alta à esquerda, pergunta curta à direita embaixo
+L['foto-lado'] = { nome:'Foto à esquerda, texto ao lado', grupo:'Carrossel', campos:['etiqueta','titulo','corpo'], foto:true,
+  desenha(ctx, env, sl, tema, ultimo){
+    const T=COR[tema]; fundo(ctx, env, tema);
+    if (T.claro){ const g=ctx.createLinearGradient(0,env.H*0.55,0,env.H); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,0.55)'); ctx.fillStyle=g; ctx.fillRect(0,0,env.W,env.H); }
+    perfil(ctx, env, 85, 86, tema);
+    let y=222; y += etiqueta(ctx, 88, y, sl.etiqueta, 56); y += sl.etiqueta?18:0;
+    const t=bloco(ctx, sl.titulo, 96, y, 900, {...E.tituloMisto(65), cor:T.tx, corB:T.txB}, 200); y += t.h+24;
+    const fy=Math.max(y,390); foto(ctx, env, sl, 'f', 85, fy, 518, env.H-150-fy, 20, tema);
+    const c=bloco(null, sl.corpo, 670, 0, 330, E.subtitulo(34), 360);
+    bloco(ctx, sl.corpo, 670, env.H-180-c.h, 330, {...E.subtitulo(34), lh:1.35, cor:T.claro?'#FFFFFF':T.tx}, 360);
+    if (ultimo) legenda(ctx, env, 'escuro', env.W/2, env.H-323);
+  }};
+// SLIDE PRONTO: página inteira feita no Canva (ex.: "Eu compartilho / Seguir")
+const PRONTOS = { seguir:{arq:'fixo-seguir', nome:'Eu compartilho (Seguir)'} };
+L['pronto'] = { nome:'Slide pronto do Canva', grupo:'Carrossel', campos:['pronto'],
+  desenha(ctx, env, sl, tema){
+    const im = env.IMG[(PRONTOS[sl.pronto]||PRONTOS.seguir).arq] || env.foto(sl,'f');
+    if (im) ctx.drawImage(im,0,0,env.W,env.H); else { fundo(ctx, env, tema); }
+  }};
 /* ---- imagem única ---- */
 L['iu-palavra'] = { nome:'Imagem única: palavra gigante', grupo:'Imagem única', campos:['palavra','subtitulo','creditoNome','creditoInfo'], foto:true, recorte:true,
   desenha(ctx, env, sl, tema){
@@ -393,17 +450,20 @@ L['iu-palavra'] = { nome:'Imagem única: palavra gigante', grupo:'Imagem única'
     ctx.save(); ctx.font=`800 ${s}px MONT`; try{ctx.letterSpacing=(st.ls*s)+'px';}catch(e){} ctx.fillStyle='#FFFFFF'; ctx.textAlign='center'; ctx.shadowColor='rgba(0,0,0,0.35)'; ctx.shadowBlur=30;
     ctx.fillText(String(sl.palavra||'').toUpperCase(), env.W/2, 800); ctx.restore();
     if (env.foto(sl,'r')) foto(ctx, env, sl, 'r', 0, 0, env.W, env.H, 0, tema);   // recorte por cima da palavra (efeito de profundidade)
+    if (sl.desfoque!==false && sl.subtitulo){ const s0=bloco(null, sl.subtitulo, 90, 830, 600, E.subtitulo(37.4), 200); desfoque(ctx, env, 90, 830, 600, s0.h, {veu:0.15, pad:36}); }
     bloco(ctx, sl.subtitulo, 90, 830, 600, {...E.subtitulo(37.4), lh:1.4, cor:'#FFFFFF'}, 200);
     if (sl.creditoNome){ ctx.save(); ctx.fillStyle='#fff'; ctx.font='400 18.6px BARLOW'; const [a,...b]=String(sl.creditoNome).split(' '); ctx.fillText(a,689,380); ctx.font='700 18.6px BARLOW'; ctx.fillText(b.join(' '),689,401);
       if (sl.creditoInfo){ ctx.fillStyle='#FFAA06'; ctx.font='400 13.2px BARLOW'; ctx.fillText(sl.creditoInfo,689,420); } ctx.restore(); }
-    perfil(ctx, env, 90, 146, 'escuro');
-    legenda(ctx, env, 'escuro', env.W/2, 1119, 0.73);
+    if (env.IMG['iu-base-foto']) ctx.drawImage(env.IMG['iu-base-foto'],0,0,env.W,env.H);
+    else { perfil(ctx, env, 90, 146, 'escuro'); legenda(ctx, env, 'escuro', env.W/2, 1119, 0.73); }
   }};
 L['iu-foto'] = { nome:'Imagem única: foto + frase', grupo:'Imagem única', campos:['titulo','subtitulo','creditoNome','creditoInfo'], foto:true,
   desenha(ctx, env, sl, tema){
     foto(ctx, env, sl, 'f', 0, 0, env.W, env.H, 0, tema); sombraBaixo(ctx, env, env.H*0.35, env.H, 0.9);
     const sub=bloco(null, sl.subtitulo, 100, 0, 725, E.subtitulo(40)), tit=bloco(null, sl.titulo, 100, 0, 860, E.tituloCaps(95), 420);
     const ySub=1125-sub.h, yTit=ySub-tit.h-6;
+    grao(ctx, env, 0.45);
+    if (sl.desfoque!==false) desfoque(ctx, env, 100, yTit, 860, 1125-yTit, {veu:0.18});
     perfil(ctx, env, 103, yTit-80, 'escuro', {a:59});
     bloco(ctx, sl.titulo, 100, yTit, 860, {...E.tituloCaps(95), cor:'#FFFFFF'}, 420);
     bloco(ctx, sl.subtitulo, 100, ySub, 725, {...E.subtitulo(40), cor:'#FFFFFF'});
@@ -413,14 +473,16 @@ L['iu-foto'] = { nome:'Imagem única: foto + frase', grupo:'Imagem única', camp
   }};
 L['iu-texto'] = { nome:'Imagem única: só texto', grupo:'Imagem única', campos:['etiqueta','titulo','subtitulo'],
   desenha(ctx, env, sl, tema){
-    const T=COR[tema]; fundo(ctx, env, tema); perfil(ctx, env, 93, 83, tema);
+    const T=COR[tema]; fundo(ctx, env, tema);
+    const base = T.claro && env.IMG['iu-base-claro'];
+    if (base) ctx.drawImage(base,0,0,env.W,env.H); else perfil(ctx, env, 93, 83, tema);
     const tit=bloco(null, sl.titulo, 80, 0, 918, E.tituloCaps(95), 560), sub=bloco(null, sl.subtitulo, 80, 0, 790, E.subtitulo(40));
     const total=(sl.etiqueta?78:0)+tit.h+14+sub.h, livre=(1100-180)-total;
     let y=180+Math.max(0,livre*0.40);
     y += etiqueta(ctx, 106, y, sl.etiqueta); y += sl.etiqueta?14:0;
     bloco(ctx, sl.titulo, 80, y, 918, {...E.tituloCaps(95), cor:T.claro?'#1A181B':'#FFFAFA'}, 560); y+=tit.h+14;
     bloco(ctx, sl.subtitulo, 80, y, 790, {...E.subtitulo(40), cor:T.sub});
-    legenda(ctx, env, tema, env.W/2, 1151, 0.73);
+    if (!base) legenda(ctx, env, tema, env.W/2, 1151, 0.73);
   }};
 /* ---- capa de Reels (1080 × 1920) ---- */
 L['reels'] = { nome:'Capa de Reels', grupo:'Reels', altura:1920, campos:['serie','etiqueta','titulo','subtitulo'], foto:true,
@@ -445,11 +507,11 @@ L['reels'] = { nome:'Capa de Reels', grupo:'Reels', altura:1920, campos:['serie'
 const CAMPOS = {
   titulo:'Título', subtitulo:'Subtítulo', corpo:'Texto', etiqueta:'Etiqueta amarela', itens:'Itens (um por linha; use “título | texto”)',
   citacao:'Citação', palavra:'Palavra gigante', creditoNome:'Nome na foto (ex.: Thomas Edison)', creditoInfo:'Descrição do nome',
-  serie:'Série (ex.: Análises de Cases)', chamada:'Tipo de chamada', destaque:'Frase em amarelo',
+  serie:'Série (ex.: Análises de Cases)', chamada:'Tipo de chamada', destaque:'Frase em amarelo', pronto:'Qual slide pronto',
 };
 function listaItens(v){
   if (Array.isArray(v)) return v.map(x=>typeof x==='string'?{titulo:x}:{titulo:x.titulo||x.title||'', texto:x.texto||x.text||''});
   return String(v||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const [a,...b]=l.split('|'); return {titulo:a.trim(), texto:b.join('|').trim()}; });
 }
-window.D27M = { L, CAMPOS, CTAS, carregaFontes, listaItens, altura:(lay)=> (L[lay]&&L[lay].altura)||1440 };
+window.D27M = { L, CAMPOS, CTAS, PRONTOS, carregaFontes, listaItens, altura:(lay)=> (L[lay]&&L[lay].altura)||1440 };
 })();

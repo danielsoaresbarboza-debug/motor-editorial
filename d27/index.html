@@ -59,7 +59,7 @@ textarea.txt{font:17px/1.55 "BSC",system-ui,sans-serif;min-height:150px}
 
 <header class="topo">
   <div class="marca"><div class="logo"></div><div><b>Motor D27</b><small>Carrossel · @danielbarboza.pro</small></div></div>
-  <span class="chip" id="versao">v1.8</span>
+  <span class="chip" id="versao">v1.9</span>
 </header>
 
 <!-- ============ CRIAR ============ -->
@@ -87,6 +87,7 @@ textarea.txt{font:17px/1.55 "BSC",system-ui,sans-serif;min-height:150px}
 <!-- ============ SLIDES ============ -->
 <style>
 .tira{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity}
+.fila-item{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.fila-item img{width:66px;height:82px;object-fit:cover;border-radius:8px;background:#222;flex:none}.fila-item .tt{font-weight:700;font-size:15px}.fila-item .st{font-size:12px;font-weight:700;border-radius:8px;padding:1px 7px;margin-left:6px}.st.aguardando{background:#5A4224;color:#FFD08F}.st.aprovado{background:#1E4A2A;color:#9BE6AE}.st.publicado{background:#203A55;color:#A9D2FF}.st.falhou,.st.atrasado,.st.conferir{background:#5A2424;color:#FFB0B0}.st.publicando{background:#3A3A3A;color:#fff}.fila-item .ac{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.fila-item .btn{min-height:36px;padding:0 10px;font-size:13px}.fila-item input[type=datetime-local]{min-height:36px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--tx);padding:0 8px}
 .avisos{font-size:13px;color:#FFB21D;margin-top:8px;line-height:1.35}.avisos:empty{display:none}.mini.alerta::after{content:"!";position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:9px;background:#FFB21D;color:#1A1006;font:700 12px/18px sans-serif;text-align:center}
 .card a:not(.btn){color:var(--acc2);text-decoration:underline}
 .inp{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--tx);padding:0 12px;margin:4px 0 8px;font-size:15px;box-sizing:border-box}
@@ -191,6 +192,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       <button class="btn" id="compartilhar"><svg class="ic" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Compartilhar</button>
       <button class="btn" id="verTodas">Ver</button>
       <button class="btn" id="autoFotos" title="Procura uma foto para cada slide que ainda está sem">Fotos auto</button>
+      <button class="btn pri" id="enviarFila">Enviar para a fila</button>
     </div>
   </div>
 </section>
@@ -245,9 +247,34 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   </div>
 </section>
 
+<section class="tela" id="t-fila">
+  <div class="card">
+    <h2>Fila de postagem</h2>
+    <p class="d">Os posts enviados daqui são publicados no seu Instagram no horário marcado, depois que você aprova. O robô confere a fila a cada 15 minutos.</p>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="filaAtualiza">Atualizar lista</button><button class="btn pri" id="filaAprovaTudo">Aprovar todos</button></div>
+    <span class="msg" id="msgFila"></span>
+    <div id="filaLista" style="margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <h2>Horários</h2>
+    <p class="d">Horários de Brasília, separados por vírgula. Cada post vai para o próximo horário livre do tipo dele.</p>
+    <label class="d" for="hCompleto">Carrossel completo</label><input class="inp" id="hCompleto" placeholder="12:30">
+    <label class="d" for="hTwitter">Carrossel Twitter</label><input class="inp" id="hTwitter" placeholder="08:40, 15:10, 20:20">
+    <label class="d" for="hImagem">Imagem única</label><input class="inp" id="hImagem" placeholder="07:15, 11:00, 18:00, 22:00">
+    <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="chkAutoAprova" style="width:20px;height:20px;accent-color:#FBA122"> Aprovar automaticamente ao enviar (sem revisão)</label>
+  </div>
+  <div class="card">
+    <h2>Conexão com o GitHub</h2>
+    <p class="d">O app grava a fila no seu repositório. Crie um token "fine-grained" só para o repositório motor-editorial, com permissão <b>Contents: Read and write</b> (<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">criar token</a>). Ele fica só neste aparelho.</p>
+    <label class="d" for="ghToken">Token do GitHub</label><input class="inp" id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+    <label class="d" for="ghRepo">Repositório</label><input class="inp" id="ghRepo" autocomplete="off" spellcheck="false" placeholder="usuario/repositorio">
+    <button class="btn sm" id="ghTesta">Testar conexão</button> <span class="msg" id="msgGh"></span>
+  </div>
+</section>
+
 <!-- ============ MENU ============ -->
 <style>
-.menu{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(14,11,8,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(14,11,8,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
 .menu button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:56px;color:var(--mut);font-size:12px;font-weight:600;position:relative}
 .menu button .ic{width:24px;height:24px}
 .menu button.on{color:var(--acc2)}
@@ -261,6 +288,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
   <button data-t="criar" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Criar</button>
   <button data-t="slides"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="16" rx="2"/><path d="M20 7v10"/></svg>Slides<span class="n" id="nMenu" hidden></span></button>
   <button data-t="legenda"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 11h16M4 16h10"/></svg>Legenda</button>
+  <button data-t="fila"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14h3"/></svg>Fila<span class="n" id="nFila" hidden></span></button>
   <button data-t="ajustes"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Ajustes</button>
 </nav>
 <style>
@@ -289,7 +317,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 'use strict';
 {
-const VERSAO = 'v1.8';
+const VERSAO = 'v1.9';
 /* =========================================================
    Motor D27 — carrossel 1080×1440 (3:4, formato novo do Instagram)
    ========================================================= */
@@ -648,6 +676,7 @@ function vaiPara(t){
   try{ localStorage.setItem('d27_aba', t); }catch(e){}
   window.scrollTo(0,0);
   if (t==='slides' && C) desenhaAtual();
+  if (t==='fila') mostraFila();
 }
 $$('#menu button').forEach(b=>b.onclick=()=>vaiPara(b.dataset.t));
 
@@ -990,6 +1019,148 @@ const GUIA = "# Guia do JSON — Motor D27 (todos os modelos)\n\nVocê escreve c
   await entradaExterna();
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', ()=>{ CACHE.clear(); redesenhaTudo(); });
 })();
+
+// ================= Fila de postagem (GitHub + robô no Actions) =================
+const GHK='d27_gh', HRK='d27_horarios';
+const ghCfg = () => { try{ return Object.assign({repo:'danielsoaresbarboza-debug/motor-editorial', token:''}, JSON.parse(localStorage.getItem(GHK)||'{}')); }catch(e){ return {repo:'danielsoaresbarboza-debug/motor-editorial', token:''}; } };
+const HPADRAO={completo:'12:30', twitter:'08:40, 15:10, 20:20', imagem:'07:15, 11:00, 18:00, 22:00'};
+const horarios = () => { try{ return Object.assign({}, HPADRAO, JSON.parse(localStorage.getItem(HRK)||'{}')); }catch(e){ return {...HPADRAO}; } };
+async function gh(rota, opt={}){
+  const g=ghCfg(); if (!g.token) throw new Error('falta o token do GitHub (aba Fila → Conexão com o GitHub).');
+  const r=await fetch('https://api.github.com/repos/'+g.repo+rota, {...opt, cache:'no-store', headers:{Authorization:'Bearer '+g.token, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28', ...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if (r.status===204) return null;
+  const j=await r.json().catch(()=>({}));
+  if (!r.ok){ const e=new Error(r.status===401?'token do GitHub inválido ou vencido.':r.status===404?'repositório não encontrado ou token sem acesso a ele.':r.status===403?'o token não tem permissão de escrita (Contents: Read and write).':(j.message||('erro '+r.status))); e.status=r.status; throw e; }
+  return j;
+}
+const b64txt = t => { const b=new TextEncoder().encode(t); let s=''; for (let i=0;i<b.length;i+=0x8000) s+=String.fromCharCode(...b.subarray(i,i+0x8000)); return btoa(s); };
+// grava vários arquivos (ou apaga, com b64:null) num único commit
+async function ghCommit(arqs, mensagem){
+  for (let tentativa=0; tentativa<3; tentativa++){
+    try{
+      const ref=await gh('/git/ref/heads/main'), base=await gh('/git/commits/'+ref.object.sha);
+      const tree=[];
+      for (const a of arqs){
+        if (a.b64===null){ tree.push({path:a.path, mode:'100644', type:'blob', sha:null}); continue; }
+        const bl=await gh('/git/blobs',{method:'POST', body:JSON.stringify({content:a.b64, encoding:'base64'})}); tree.push({path:a.path, mode:'100644', type:'blob', sha:bl.sha});
+      }
+      const t=await gh('/git/trees',{method:'POST', body:JSON.stringify({base_tree:base.tree.sha, tree})});
+      const c=await gh('/git/commits',{method:'POST', body:JSON.stringify({message:mensagem, tree:t.sha, parents:[ref.object.sha]})});
+      await gh('/git/refs/heads/main',{method:'PATCH', body:JSON.stringify({sha:c.sha})});
+      return c.sha;
+    }catch(e){ if (e.status!==422 && e.status!==409) throw e; await new Promise(r=>setTimeout(r,1500)); }   // o robô gravou ao mesmo tempo: tenta de novo
+  }
+  throw new Error('o GitHub recusou a gravação; tente de novo em instantes.');
+}
+let FILA=[];
+async function leFila(){
+  const ref=await gh('/git/ref/heads/main');
+  const arv=await gh('/git/trees/'+ref.object.sha+'?recursive=1');
+  const pastas={};
+  for (const it of arv.tree||[]){ const m=it.path.match(/^fila\/([^/]+)\/(.+)$/); if (!m) continue; (pastas[m[1]]=pastas[m[1]]||{arqs:[]}).arqs.push({nome:m[2], sha:it.sha}); }
+  const lista=[];
+  for (const [pasta,v] of Object.entries(pastas)){
+    const pj=v.arqs.find(a=>a.nome==='post.json'); if (!pj) continue;
+    try{ const bl=await gh('/git/blobs/'+pj.sha); const txt=new TextDecoder().decode(Uint8Array.from(atob(bl.content.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+      lista.push({pasta, post:JSON.parse(txt), imgs:v.arqs.filter(a=>/^\d+\.jpe?g$/i.test(a.nome)).map(a=>a.nome).sort(), arqs:v.arqs.map(a=>a.nome)}); }catch(e){}
+  }
+  return lista.sort((a,b)=>Date.parse(a.post.publicar_em)-Date.parse(b.post.publicar_em));
+}
+const tipoDoCarrossel = c => c.slides.length===1 ? 'imagem' : c.slides.every(s=>!s.layout||s.layout==='twitter') ? 'twitter' : 'completo';
+const NOME_TIPO={completo:'Carrossel completo', twitter:'Carrossel Twitter', imagem:'Imagem única'};
+function proximoHorario(tipo, ocupados){
+  const hs=String(horarios()[tipo]||'').split(/[,;\s]+/).map(h=>h.match(/^(\d{1,2})[:h](\d{2})$/)).filter(Boolean).map(m=>[+m[1],+m[2]]).sort((a,b)=>a[0]*60+a[1]-b[0]*60-b[1]);
+  if (!hs.length) return new Date(Date.now()+15*60000);
+  const agora=Date.now()+10*60000;
+  for (let d=0; d<60; d++) for (const [h,m] of hs){
+    const t=new Date(); t.setDate(t.getDate()+d); t.setHours(h,m,0,0);
+    if (+t<agora) continue;
+    if (ocupados.some(o=>Math.abs(o-t)<60000)) continue;
+    return t;
+  }
+  return new Date(Date.now()+24*36e5);
+}
+const fmtData = d => { const x=new Date(d); return x.toLocaleDateString('pt-BR',{weekday:'short', day:'2-digit', month:'2-digit'})+' às '+x.toLocaleTimeString('pt-BR',{hour:'2-digit', minute:'2-digit'}); };
+const paraInputLocal = d => { const x=new Date(d); x.setMinutes(x.getMinutes()-x.getTimezoneOffset()); return x.toISOString().slice(0,16); };
+async function enviaFila(){
+  const b=$('#enviarFila'); if (!C || b.disabled) return;
+  if (C.slides.some(s=>s.layout==='reels')){ msg('Capa de Reels não vai para a fila: ela é a capa de um vídeo.','err'); vaiPara('criar'); return; }
+  if (C.slides.length>20){ msg('O Instagram aceita no máximo 20 slides por carrossel.','err'); vaiPara('criar'); return; }
+  const semFoto=C.slides.filter((s,i)=>s.foto && !fotoDe(i) && s.layout!=='chamada').length;
+  b.disabled=true; const txt0=b.textContent;
+  try{
+    b.textContent='Conferindo a fila…'; FILA=await leFila();
+    const tipo=tipoDoCarrossel(C);
+    const quando=proximoHorario(tipo, FILA.filter(f=>!['publicado','falhou'].includes(f.post.status)).map(f=>Date.parse(f.post.publicar_em)));
+    // a API do Instagram só aceita 4:5 em JPEG: exporta nesse formato mesmo se o app estiver em 3:4
+    const antes=C.formato; C.formato='45'; PANO.clear(); const arqs=[];
+    const pasta=paraInputLocal(quando).replace('T','-').replace(':','')+'-'+(semAcento(C.titulo||tipo).replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||tipo);
+    try{ for (let i=0;i<C.slides.length;i++){ b.textContent=`Preparando ${i+1}/${C.slides.length}…`; arqs.push({path:`fila/${pasta}/${String(i+1).padStart(2,'0')}.jpg`, b64:await b64De(await blobDe(i))}); } }
+    finally{ C.formato=antes; PANO.clear(); }
+    let auto=false; try{ auto=localStorage.getItem('d27_autoaprova')==='1'; }catch(e){}
+    const post={titulo:C.titulo||NOME_TIPO[tipo], tipo, slides:C.slides.length, status:auto?'aprovado':'aguardando', publicar_em:quando.toISOString(), criado_em:new Date().toISOString()};
+    arqs.push({path:`fila/${pasta}/legenda.txt`, b64:b64txt(C.legenda||'')});
+    arqs.push({path:`fila/${pasta}/post.json`, b64:b64txt(JSON.stringify(post,null,2)+'\n')});
+    b.textContent='Enviando…'; await ghCommit(arqs, `fila: ${post.titulo} (${fmtData(quando)})`);
+    msg(`Na fila: ${NOME_TIPO[tipo]} para ${fmtData(quando)}${auto?', já aprovado.':'. Aprove na aba Fila.'}`+(semFoto?` Atenção: ${semFoto} slide(s) sem foto.`:''), semFoto?'err':'ok');
+    vaiPara('fila'); mostraFila();
+  }catch(e){ msg('Não consegui enviar para a fila: '+e.message,'err'); vaiPara('fila'); $('#msgFila').textContent='Não consegui enviar: '+e.message; }
+  finally{ b.disabled=false; b.textContent=txt0; }
+}
+$('#enviarFila').onclick=enviaFila;
+async function salvaPost(f, mudanca, mensagem){
+  Object.assign(f.post, mudanca); delete f.post.erro;
+  if (mudanca.status==='aguardando' || mudanca.status==='aprovado') delete f.post.erro;
+  await ghCommit([{path:`fila/${f.pasta}/post.json`, b64:b64txt(JSON.stringify(f.post,null,2)+'\n')}], mensagem);
+}
+async function mostraFila(){
+  const L=$('#filaLista'), M=$('#msgFila'); const g=ghCfg();
+  if (!g.token){ L.innerHTML=''; M.textContent='Conecte o GitHub logo abaixo para usar a fila.'; return; }
+  M.textContent='Carregando…';
+  try{ FILA=await leFila(); }catch(e){ M.textContent='Não consegui ler a fila: '+e.message; return; }
+  const ativos=FILA.filter(f=>f.post.status!=='publicado'), feitos=FILA.filter(f=>f.post.status==='publicado').slice(-5).reverse();
+  const pend=FILA.filter(f=>f.post.status==='aguardando').length; const n=$('#nFila'); n.hidden=!pend; n.textContent=pend;
+  M.textContent = ativos.length ? `${ativos.length} na fila · ${pend} esperando sua aprovação.` : 'A fila está vazia. Gere um carrossel e toque em "Enviar para a fila".';
+  L.innerHTML='';
+  const NOMEST={aguardando:'aguardando aprovação', aprovado:'aprovado', publicando:'publicando', publicado:'publicado', falhou:'falhou', atrasado:'atrasado', conferir:'conferir'};
+  for (const f of [...ativos, ...feitos]){
+    const d=document.createElement('div'); d.className='fila-item';
+    const im=document.createElement('img'); if (f.imgs[0]) im.src=`https://raw.githubusercontent.com/${g.repo}/main/fila/${encodeURIComponent(f.pasta)}/${f.imgs[0]}?v=${encodeURIComponent(f.post.criado_em||'')}`; im.alt=''; d.appendChild(im);
+    const c=document.createElement('div'); c.style.flex='1';
+    const t=document.createElement('div'); t.className='tt'; t.textContent=f.post.titulo||f.pasta; const st=document.createElement('span'); st.className='st '+f.post.status; st.textContent=NOMEST[f.post.status]||f.post.status; t.appendChild(st); c.appendChild(t);
+    const inf=document.createElement('div'); inf.className='d'; inf.textContent=`${NOME_TIPO[f.post.tipo]||''} · ${f.post.slides||f.imgs.length} slides · ${f.post.status==='publicado'&&f.post.publicado_em?'saiu '+fmtData(f.post.publicado_em):fmtData(f.post.publicar_em)}`; c.appendChild(inf);
+    if (f.post.erro){ const e=document.createElement('div'); e.className='d'; e.style.color='#FFB0B0'; e.textContent=f.post.erro; c.appendChild(e); }
+    const ac=document.createElement('div'); ac.className='ac';
+    const bt=(rot,cls,fn)=>{ const x=document.createElement('button'); x.className='btn '+(cls||''); x.textContent=rot; x.onclick=async()=>{ x.disabled=true; try{ await fn(); await mostraFila(); }catch(e){ M.textContent='Erro: '+e.message; x.disabled=false; } }; ac.appendChild(x); return x; };
+    const ver=async()=>{ const v=$('#verImgs'); v.innerHTML=''; for (const n of f.imgs){ const i=new Image(); i.src=`https://raw.githubusercontent.com/${g.repo}/main/fila/${encodeURIComponent(f.pasta)}/${n}`; v.appendChild(i); }
+      const lp=document.createElement('pre'); lp.style.cssText='white-space:pre-wrap;max-width:540px;margin:0 auto 14px;color:#ddd;font:15px/1.45 system-ui'; lp.textContent='Carregando a legenda…'; v.appendChild(lp); $('#ver').style.display='block';
+      try{ const ref=await gh('/contents/fila/'+encodeURIComponent(f.pasta)+'/legenda.txt'); lp.textContent=new TextDecoder().decode(Uint8Array.from(atob(ref.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))||'(sem legenda)'; }catch(e){ lp.textContent='(sem legenda)'; } };
+    if (f.imgs.length){ im.style.cursor='pointer'; im.onclick=ver; }
+    if (f.post.status==='publicado'){ if (f.post.link){ const a=document.createElement('a'); a.href=f.post.link; a.target='_blank'; a.rel='noopener'; a.className='btn'; a.textContent='Ver no Instagram'; ac.appendChild(a); } }
+    else {
+      if (f.imgs.length) bt('Ver post','',ver);
+      if (f.post.status!=='aprovado' && f.post.status!=='publicando') bt('Aprovar','pri',()=>salvaPost(f,{status:'aprovado', aprovado_em:new Date().toISOString(), ...(Date.parse(f.post.publicar_em)<Date.now()?{publicar_em:new Date(Date.now()+5*60000).toISOString()}:{})},`fila: aprovado ${f.post.titulo}`));
+      if (f.post.status==='aprovado') bt('Segurar','',()=>salvaPost(f,{status:'aguardando'},`fila: segurado ${f.post.titulo}`));
+      const dt=document.createElement('input'); dt.type='datetime-local'; dt.value=paraInputLocal(f.post.publicar_em);
+      dt.onchange=async()=>{ const v=new Date(dt.value); if (isNaN(v)) return; dt.disabled=true; try{ await salvaPost(f,{publicar_em:v.toISOString(), ...(['atrasado','falhou','conferir'].includes(f.post.status)?{status:'aguardando'}:{})},`fila: novo horário ${f.post.titulo}`); await mostraFila(); }catch(e){ M.textContent='Erro: '+e.message; dt.disabled=false; } };
+      ac.appendChild(dt);
+      let armado=0; const rm=bt('Remover','',async()=>{});
+      rm.onclick=async()=>{ if (Date.now()-armado>3000){ armado=Date.now(); rm.textContent='Toque de novo'; setTimeout(()=>rm.textContent='Remover',3000); return; } rm.disabled=true; try{ await ghCommit(f.arqs.map(n=>({path:`fila/${f.pasta}/${n}`, b64:null})), `fila: removido ${f.post.titulo}`); await mostraFila(); }catch(e){ M.textContent='Erro: '+e.message; rm.disabled=false; } };
+    }
+    c.appendChild(ac); d.appendChild(c); L.appendChild(d);
+  }
+}
+$('#filaAtualiza').onclick=mostraFila;
+$('#filaAprovaTudo').onclick=async()=>{ const b=$('#filaAprovaTudo'); b.disabled=true; try{ FILA=await leFila(); const pend=FILA.filter(f=>f.post.status==='aguardando'); if (pend.length){ const arqs=pend.map(f=>{ Object.assign(f.post,{status:'aprovado', aprovado_em:new Date().toISOString()}); if (Date.parse(f.post.publicar_em)<Date.now()) f.post.publicar_em=new Date(Date.now()+5*60000).toISOString(); return {path:`fila/${f.pasta}/post.json`, b64:b64txt(JSON.stringify(f.post,null,2)+'\n')}; }); await ghCommit(arqs, `fila: ${pend.length} aprovados`); } await mostraFila(); }catch(e){ $('#msgFila').textContent='Erro: '+e.message; } b.disabled=false; };
+{ const g=ghCfg(); $('#ghToken').value=g.token||''; $('#ghRepo').value=g.repo||'';
+  const grava=()=>{ try{ localStorage.setItem(GHK, JSON.stringify({token:$('#ghToken').value.trim(), repo:$('#ghRepo').value.trim()||'danielsoaresbarboza-debug/motor-editorial'})); }catch(e){} };
+  $('#ghToken').addEventListener('change',grava); $('#ghRepo').addEventListener('change',grava);
+  $('#ghTesta').onclick=async()=>{ grava(); $('#msgGh').textContent='Testando…'; try{ const r=await gh(''); $('#msgGh').textContent = r.permissions && r.permissions.push===false ? 'Conectado, mas o token só lê. Dê permissão de escrita.' : 'Conectado a '+r.full_name+'.'; mostraFila(); }catch(e){ $('#msgGh').textContent='Falhou: '+e.message; } };
+  const h=horarios(); $('#hCompleto').value=h.completo; $('#hTwitter').value=h.twitter; $('#hImagem').value=h.imagem;
+  ['#hCompleto','#hTwitter','#hImagem'].forEach(id=>$(id).addEventListener('change',()=>{ try{ localStorage.setItem(HRK, JSON.stringify({completo:$('#hCompleto').value, twitter:$('#hTwitter').value, imagem:$('#hImagem').value})); }catch(e){} }));
+  let aa=null; try{ aa=localStorage.getItem('d27_autoaprova'); }catch(e){} $('#chkAutoAprova').checked=aa==='1';
+  $('#chkAutoAprova').onchange=e=>{ try{ localStorage.setItem('d27_autoaprova', e.target.checked?'1':'0'); }catch(x){} };
+}
 
 // ================= Entrada direta (Vortex / D27 Studio) =================
 // Abra o app com:  .../d27/#json=<JSON em base64url>   ou   .../d27/#url=<endereço de um JSON>   ou   ?json=<JSON>

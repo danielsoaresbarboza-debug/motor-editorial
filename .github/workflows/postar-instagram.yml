@@ -1,0 +1,39 @@
+name: Postar no Instagram
+# Publica os posts aprovados da pasta fila/ quando chega o horário de cada um.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"   # a cada 15 min (UTC); o post sai até ~15-30 min depois do horário marcado
+  workflow_dispatch:
+    inputs:
+      teste:
+        description: "Só conferir a fila, sem publicar"
+        type: boolean
+        default: false
+concurrency:
+  group: postar-instagram
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  postar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Publicar o que está na hora
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: node automacao/publicar.mjs ${{ inputs.teste && '--teste' || '' }}
+      - name: Salvar a fila atualizada
+        if: always()
+        run: |
+          git config user.name "robo-d27"
+          git config user.email "robo-d27@users.noreply.github.com"
+          git add -A fila automacao/estado.json 2>/dev/null || git add -A fila
+          git diff --cached --quiet && exit 0
+          git commit -q -m "fila: atualização do robô [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1

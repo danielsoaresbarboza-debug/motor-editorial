@@ -96,12 +96,24 @@ function bloco(ctx, txt, x, y, w, st, maxH){
     if (!maxH || lay.h <= maxH || s <= (st.min||st.s*0.75)) break;
     s -= Math.max(1, Math.round(s*0.04));
   }
-  if (ctx) pinta(ctx, lay, x, y, w, {...st, s});
+  if (ctx){ pinta(ctx, lay, x, y, w, {...st, s});
+    if (lay.lines.some(l=>l.viuva)) aviso('Uma palavra ficou sozinha numa linha: encurte ou troque uma palavra.');
+    if (maxH && lay.h > maxH+4) aviso('O texto passou do espaço: encurte este slide.');
+    else if (st.s && s < st.s*0.82) aviso('A letra precisou diminuir bastante: o texto está longo para este modelo.'); }
   return {h:lay.h, s, linhas:lay.lines.length};
+}
+const AV=[]; function aviso(t){ if (!AV.includes(t)) AV.push(t); }
+// quebra um trecho; se sobrar uma palavra sozinha na última linha, tenta caixas um pouco mais estreitas (sobe/desce palavras)
+function quebraBoa(seg, s, w, st){
+  let L=quebra(seg, s, w, st, st.cheio);
+  const viuva=X=>X.length>1 && X[X.length-1].length===1;
+  if (!viuva(L)) return L;
+  for (const k of [0.95,0.9,0.85,0.8]){ const T=quebra(seg, s, w*k, st, st.cheio); if (!viuva(T) && T.length<=L.length+1) return T; }
+  return L;
 }
 function layout(txt, w, st){
   const ps=paragrafos(txt), lines=[];
-  ps.forEach((p,pi)=>p.forEach(seg=>quebra(seg, st.s, w, st, st.cheio).forEach(l=>lines.push({p:pi, ws:l}))));
+  ps.forEach((p,pi)=>p.forEach(seg=>quebraBoa(seg, st.s, w, st).forEach((l,li,arr)=>lines.push({p:pi, ws:l, viuva: li===arr.length-1 && arr.length>1 && l.length===1}))));
   const lh=st.s*st.lh, gap=lh*(st.par??0.8);
   let y=0,last=-1; for (const l of lines){ if(last>=0 && l.p!==last) y+=gap; l.y=y; y+=lh; last=l.p; }
   const h = lines.length ? lines[lines.length-1].y + st.s*Math.max(1, Math.min(st.lh,1.2)) : 0;
@@ -151,7 +163,8 @@ const COR = {
 
 /* ---------------- peças desenhadas ---------------- */
 function rr(ctx,x,y,w,h,r){ r=Math.max(0,Math.min(r,w/2,h/2)); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
-function fundo(ctx, env, tema){ const T=COR[tema]; const im=env.IMG[T.bg]; if (im) ctx.drawImage(im,0,0,env.W,env.H); else { ctx.fillStyle=T.claro?'#F3F3F2':'#0B0907'; ctx.fillRect(0,0,env.W,env.H); } }
+function cheia(ctx, im, env){ const k=Math.max(env.W/im.width, env.H/im.height), w=im.width*k, h=im.height*k; ctx.drawImage(im,(env.W-w)/2,(env.H-h)/2,w,h); }
+function fundo(ctx, env, tema){ const T=COR[tema]; const im=env.IMG[T.bg]; if (im) cheia(ctx, im, env); else { ctx.fillStyle=T.claro?'#F3F3F2':'#0B0907'; ctx.fillRect(0,0,env.W,env.H); } }
 // foto: cobre a área (x,y,w,h) com o enquadramento do slide (fx, fy, zoom)
 function foto(ctx, env, sl, slot, x, y, w, h, raio, tema){
   const im = env.foto(sl, slot);
@@ -402,8 +415,8 @@ L['chamada'] = { nome:'Chamada (salvar, enviar, seguir…)', grupo:'Carrossel', 
     const t=bloco(ctx, sl.titulo||P.t, 140, y, 800, {...E.tituloMisto(58), cor:T.tx, corB:T.txB, al:'c'}, 160); y+=t.h+30;
     const d=bloco(ctx, sl.destaque||P.d, 140, y, 800, {...E.corpo(44), cor:'#FFB21D', corB:'#FFB21D', al:'c'}, 120); y+=d.h+6;
     bloco(ctx, sl.subtitulo??P.s, 140, y, 800, {...E.corpo(32), cor:'#FFB21D', corB:'#FFB21D', al:'c'}, 120);
-    if (env.foto(sl,'f')) foto(ctx, env, sl, 'f', 300, 1060, 480, 380, 0, tema);
-    perfil(ctx, env, 104, 1392-60, tema);
+    if (env.foto(sl,'f')) foto(ctx, env, sl, 'f', 300, env.H-380, 480, 380, 0, tema);
+    perfil(ctx, env, 104, env.H-108, tema);
     rodape(ctx, env, sl, tema, ultimo);
   }};
 // FECHO: linha de luz, texto curto, assinatura
@@ -438,7 +451,7 @@ const PRONTOS = { seguir:{arq:'fixo-seguir', nome:'Eu compartilho (Seguir)'} };
 L['pronto'] = { nome:'Slide pronto do Canva', grupo:'Carrossel', campos:['pronto'],
   desenha(ctx, env, sl, tema){
     const im = env.IMG[(PRONTOS[sl.pronto]||PRONTOS.seguir).arq] || env.foto(sl,'f');
-    if (im) ctx.drawImage(im,0,0,env.W,env.H); else { fundo(ctx, env, tema); }
+    if (im) cheia(ctx, im, env); else { fundo(ctx, env, tema); }
   }};
 /* ---- imagem única ---- */
 L['iu-palavra'] = { nome:'Imagem única: palavra gigante', grupo:'Imagem única', campos:['palavra','subtitulo','creditoNome','creditoInfo'], foto:true, recorte:true,
@@ -454,7 +467,7 @@ L['iu-palavra'] = { nome:'Imagem única: palavra gigante', grupo:'Imagem única'
     bloco(ctx, sl.subtitulo, 90, 830, 600, {...E.subtitulo(37.4), lh:1.4, cor:'#FFFFFF'}, 200);
     if (sl.creditoNome){ ctx.save(); ctx.fillStyle='#fff'; ctx.font='400 18.6px BARLOW'; const [a,...b]=String(sl.creditoNome).split(' '); ctx.fillText(a,689,380); ctx.font='700 18.6px BARLOW'; ctx.fillText(b.join(' '),689,401);
       if (sl.creditoInfo){ ctx.fillStyle='#FFAA06'; ctx.font='400 13.2px BARLOW'; ctx.fillText(sl.creditoInfo,689,420); } ctx.restore(); }
-    if (env.IMG['iu-base-foto']) ctx.drawImage(env.IMG['iu-base-foto'],0,0,env.W,env.H);
+    if (env.IMG['iu-base-foto']) cheia(ctx, env.IMG['iu-base-foto'], env);
     else { perfil(ctx, env, 90, 146, 'escuro'); legenda(ctx, env, 'escuro', env.W/2, 1119, 0.73); }
   }};
 L['iu-foto'] = { nome:'Imagem única: foto + frase', grupo:'Imagem única', campos:['titulo','subtitulo','creditoNome','creditoInfo'], foto:true,
@@ -475,7 +488,7 @@ L['iu-texto'] = { nome:'Imagem única: só texto', grupo:'Imagem única', campos
   desenha(ctx, env, sl, tema){
     const T=COR[tema]; fundo(ctx, env, tema);
     const base = T.claro && env.IMG['iu-base-claro'];
-    if (base) ctx.drawImage(base,0,0,env.W,env.H); else perfil(ctx, env, 93, 83, tema);
+    if (base) cheia(ctx, base, env); else perfil(ctx, env, 93, 83, tema);
     const tit=bloco(null, sl.titulo, 80, 0, 918, E.tituloCaps(95), 560), sub=bloco(null, sl.subtitulo, 80, 0, 790, E.subtitulo(40));
     const total=(sl.etiqueta?78:0)+tit.h+14+sub.h, livre=(1100-180)-total;
     let y=180+Math.max(0,livre*0.40);
@@ -513,5 +526,5 @@ function listaItens(v){
   if (Array.isArray(v)) return v.map(x=>typeof x==='string'?{titulo:x}:{titulo:x.titulo||x.title||'', texto:x.texto||x.text||''});
   return String(v||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const [a,...b]=l.split('|'); return {titulo:a.trim(), texto:b.join('|').trim()}; });
 }
-window.D27M = { L, CAMPOS, CTAS, PRONTOS, carregaFontes, listaItens, altura:(lay)=> (L[lay]&&L[lay].altura)||1440 };
+window.D27M = { L, CAMPOS, CTAS, PRONTOS, carregaFontes, listaItens, avisos:()=>AV.slice(), limpaAvisos:()=>{AV.length=0;}, altura:(lay)=> (L[lay]&&L[lay].altura)||1440 };
 })();

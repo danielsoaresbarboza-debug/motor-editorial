@@ -343,7 +343,7 @@ L['texto-foto'] = { nome:'Texto sobre a foto', grupo:'Carrossel', campos:['titul
 L['lista'] = { nome:'Lista numerada', grupo:'Carrossel', campos:['titulo','subtitulo','itens'], foto:true, fotoOpcional:true,
   desenha(ctx, env, sl, tema, ultimo){
     const T=COR[tema]; fundo(ctx, env, tema);
-    let y=97; if (sl.foto){ foto(ctx, env, sl, 'f', MX, y, CW, 275, 20, tema); y+=297; } else { perfil(ctx, env, 85, 83, tema); y=230; }
+    let y=97; if (sl.foto){ foto(ctx, env, sl, 'f', MX, y, CW, 275, 20, tema); y+=297; } else { y=230; }
     const t=bloco(ctx, sl.titulo, MX, y, CW, {...E.tituloCaps(71), cor:T.tx}, 180); y+=t.h+12;
     const s=bloco(ctx, sl.subtitulo, MX, y, CW, {...E.corpo(33.4), lh:1.41, cor:T.tx, corB:T.txB}, 120); y+=s.h+40;
     const itens = listaItens(sl.itens), fim=env.H-250, n=Math.max(1,itens.length);

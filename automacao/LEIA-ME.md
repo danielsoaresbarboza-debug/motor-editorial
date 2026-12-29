@@ -1,4 +1,4 @@
-# Postagem automática do Motor D27
+# Postagem automática do Motor D27 (Instagram e Threads)
 
 **Fluxo:**
 1. O app (aba Fila) grava cada post em `fila/<data>-<título>/`:
@@ -32,6 +32,16 @@
    - No GitHub, abra Actions → Postar no Instagram → Run workflow, marcando "Só conferir a fila". Isso não publica nada.
    - Depois, envie um post do app, aprove com o horário de daqui a 5 minutos e espere a próxima rodada.
 
+## Threads (opcional, ~10 min)
+1. No mesmo app da Meta, adicione o caso de uso **"Acessar a API do Threads"**, com as permissões `threads_basic` e `threads_content_publish`.
+2. Em Funções do app → **Testadores do Threads**, adicione a sua conta do Threads. Depois aceite o convite no app do Threads: Configurações → Conta → Permissões de sites → Convites.
+3. Nas configurações do caso de uso do Threads, gere o **token de acesso do usuário** (longo, 60 dias) e copie.
+4. No GitHub, crie o segredo `THREADS_ACCESS_TOKEN` com esse token. O robô renova toda semana.
+5. No app, aba Fila → Redes:
+   - marque **Threads** para os carrosséis também saírem lá;
+   - os posts de texto vêm no JSON (`"threads":[...]`, veja o guia do JSON).
+   - Em "Postar sozinho os temas comuns", o que tiver as palavras da lista de temas sensíveis continua esperando a sua aprovação.
+
 ## Status de um post
 | Status | Significado |
 |---|---|
@@ -39,7 +49,7 @@
 | `aprovado` | Sai no horário marcado. |
 | `publicando` | O robô está postando agora. |
 | `publicado` | Saiu. Tem o link e as imagens foram apagadas do repositório. |
-| `falhou` | O Instagram recusou. O motivo aparece no app; mude o horário para tentar de novo. |
+| `falhou` | Uma rede recusou. O motivo aparece no app. Ao aprovar de novo, só a rede que falhou é tentada outra vez. |
 | `atrasado` | Passou mais de 6 h do horário sem publicar. Escolha outro horário. |
 | `conferir` | A publicação foi interrompida. Veja no Instagram se saiu antes de reaprovar. |
 
@@ -47,5 +57,7 @@
 - Pela API: só JPEG, de 4:5 a 1,91:1 (o app exporta 1080×1350).
 - Até 100 posts por dia.
 - Sem música.
+
+Threads: até 500 caracteres por parte, 250 posts por dia.
 
 O repositório é público: as imagens ficam visíveis no GitHub entre o envio e a publicação.

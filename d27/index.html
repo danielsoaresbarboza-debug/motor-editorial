@@ -59,7 +59,7 @@ textarea.txt{font:17px/1.55 "BSC",system-ui,sans-serif;min-height:150px}
 
 <header class="topo">
   <div class="marca"><div class="logo"></div><div><b>Motor D27</b><small>Carrossel · @danielbarboza.pro</small></div></div>
-  <span class="chip" id="versao">v2.0</span>
+  <span class="chip" id="versao">v2.1</span>
 </header>
 
 <!-- ============ CRIAR ============ -->
@@ -328,7 +328,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 'use strict';
 {
-const VERSAO = 'v2.0';
+const VERSAO = 'v2.1';
 /* =========================================================
    Motor D27 — carrossel 1080×1440 (3:4, formato novo do Instagram)
    ========================================================= */
@@ -591,17 +591,24 @@ function rr(ctx,x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x
 const PANO = new Map();
 function metade(sl, k){
   const im=FOTOS[sl.id]; if (!im) return null;
-  const key=sl.id+'|'+(sl.fx??.5)+'|'+(sl.fy??.5)+'|'+(sl.zoom||1)+'|'+k+'|'+im.src;
+  const key=sl.id+'|'+(sl.fx??.5)+'|'+(sl.fy??.5)+'|'+(sl.zoom||1)+'|'+k+'|'+im.src+'|'+alturaDe(sl);
   let c=PANO.get(key); if (c) return c;
-  c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
-  const PW=W*2, e=Math.max(PW/im.width, H/im.height)*(sl.zoom||1), dw=im.width*e, dh=im.height*e;
-  x.drawImage(im, (PW-dw)*(sl.fx??.5) - k*W, (H-dh)*(sl.fy??.5), dw, dh);
+  const HH=alturaDe(sl); c=document.createElement('canvas'); c.width=W; c.height=HH; const x=c.getContext('2d');
+  const PW=W*2, e=Math.max(PW/im.width, HH/im.height)*(sl.zoom||1), dw=im.width*e, dh=im.height*e;
+  x.drawImage(im, (PW-dw)*(sl.fx??.5) - k*W, (HH-dh)*(sl.fy??.5), dw, dh);
   c._pronto=true; if (PANO.size>12) PANO.clear(); PANO.set(key,c); return c;
+}
+// o slide que recebe a outra metade precisa ser de foto inteira: troca para "Capa com foto" alinhada à direita (e volta se desligar)
+const CHEIOS=['capa','texto-foto','iu-foto'];
+function ajustaPano(i){
+  const sl=C.slides[i], nx=C.slides[i+1]; if (!nx) return;
+  if (sl.pano){ if (!CHEIOS.includes(nx.layout)){ nx._layoutAntes=nx.layout; nx.layout='capa'; if (!nx.alinhar) { nx.alinhar='direita'; nx._alinhouPano=true; } if (!nx.subtitulo && nx.corpo){ nx.subtitulo=nx.corpo; nx._subDoCorpo=true; } } nx.foto=true; }
+  else if (nx._layoutAntes){ nx.layout=nx._layoutAntes; delete nx._layoutAntes; if (nx._alinhouPano){ delete nx.alinhar; delete nx._alinhouPano; } if (nx._subDoCorpo){ delete nx.subtitulo; delete nx._subDoCorpo; } }
 }
 function fotoDe(i){
   const sl=C.slides[i], ant=C.slides[i-1];
   if (sl.pano && FOTOS[sl.id]) return metade(sl,0);
-  if (ant && ant.pano && FOTOS[ant.id] && !FOTOS[sl.id]) return metade(ant,1);
+  if (ant && ant.pano && FOTOS[ant.id]) return metade(ant,1);   // o panorama tem prioridade; a foto própria do slide fica guardada
   return FOTOS[sl.id]||null;
 }
 const formato45 = () => !!(C && C.formato==='45');
@@ -748,7 +755,8 @@ function abreSlide(){
   $('#fotoNota').textContent = (LD&&LD.fotoNome) ? LD.fotoNome+'. Opcional.' : sl.foto ? (sl.nota ? 'Sugestão: '+sl.nota+'. Busque no Pinterest, salve a imagem e escolha na Galeria.' : 'Busque no Pinterest, salve a imagem e escolha na Galeria. Ajuste nos controles ou arraste na prévia.') : 'Este slide não tem foto. Toque em "Galeria" para acrescentar uma.';
   syncFoto.forEach(f=>f());
   $('#chkPano').checked=!!sl.pano; $('#chkDesf').checked=sl.desfoque!==false;
-  const ant=C.slides[atual-1]; if (ant && ant.pano && FOTOS[ant.id] && !FOTOS[sl.id]) $('#fotoNota').textContent='Esta foto continua a do slide anterior (panorama). Ajuste o enquadramento lá.';
+  const ant=C.slides[atual-1]; if (ant && ant.pano && FOTOS[ant.id]) $('#fotoNota').textContent='Esta foto continua a do slide anterior (panorama). Ajuste o enquadramento lá.'+(FOTOS[sl.id]?' A foto própria deste slide fica guardada e volta se você desligar o panorama.':'');
+  else if (sl.pano) $('#fotoNota').textContent='Panorama ligado: use uma foto bem larga (paisagem). A metade direita aparece no próximo slide.';
   desenhaAtual();
 }
 function montaCampos(sl, LD){
@@ -829,7 +837,7 @@ syncFoto = [
   liga('#rAlt','#oAlt', ()=>sF().alt||.62, v=>{sF().alt=v; desenhaAtual(); salva();}, v=>Math.round(BOX*v)+''),
   liga('#rRaio','#oRaio', ()=>sF().raio??18, v=>{sF().raio=v; desenhaAtual(); salva();}, v=>v+'px'),
 ];
-$('#chkPano').onchange=e=>{ const sl=sF(); sl.pano=e.target.checked; const nx=C.slides[atual+1]; if (sl.pano && nx){ nx.foto=true; } PANO.clear(); salva(); montaTira(); abreSlide(); };
+$('#chkPano').onchange=e=>{ const sl=sF(); sl.pano=e.target.checked; ajustaPano(atual); PANO.clear(); salva(); montaTira(); abreSlide(); };
 $('#chkDesf').onchange=e=>{ sF().desfoque=e.target.checked; salva(); desenhaAtual(); };
 $('#fotoReset').onclick=()=>{ Object.assign(sF(),{fx:.5,fy:.5,zoom:1}); syncFoto.forEach(f=>f()); desenhaAtual(); salva(); };
 let slotFoto='f';
@@ -872,7 +880,7 @@ function atualizaCreditos(){
 const termoBusca = sl => (sl.busca || sl.nota || (sl.titulo||sl.palavra||sl.texto||'').replace(/\*\*|==/g,'')).replace(/\s+/g,' ').trim().slice(0,80);
 async function mostraBusca(q){
   $('#qBusca').value=q; $('#msgBusca').textContent='Procurando…'; $('#grade').innerHTML='';
-  const res=await buscaFotos(q);
+  const res=await buscaFotos(q, (C && C.slides[atual] && C.slides[atual].pano) ? 'paisagem' : 'retrato');
   $('#msgBusca').textContent = res.length ? 'Toque numa foto para usar. Fotos livres: o crédito vai sozinho para a legenda.' : 'Nada encontrado. Tente outras palavras (em inglês costuma achar mais) ou use o Pinterest.';
   for (const x of res){ const b=document.createElement('button'); const im=document.createElement('img'); im.loading='lazy'; im.src=x.mini; b.appendChild(im); const sp=document.createElement('span'); sp.textContent=x.autor||x.fonte; b.appendChild(sp);
     b.onclick=async()=>{ $('#msgBusca').textContent='Baixando a foto…'; const ok=await poeFotoUrl(sF(), x); if (ok){ $('#busca').classList.remove('on'); abreSlide(); } else $('#msgBusca').textContent='Essa foto não baixou. Tente outra.'; };
@@ -962,7 +970,7 @@ async function aplica(txt, doLote){
     if (C){ c.tam=C.tam; c.lh=C.lh; c.par=C.par; }
     if (!c.formato){ try{ c.formato=localStorage.getItem('d27_formato')||'34'; }catch(e){ c.formato='34'; } }
     USADAS.clear();
-    C=c; atual=0; Object.keys(FOTOS).forEach(k=>delete FOTOS[k]); salva(); await prontos; montaTudo();
+    C=c; atual=0; C.slides.forEach((sl,i)=>{ if (sl.pano) ajustaPano(i); }); Object.keys(FOTOS).forEach(k=>delete FOTOS[k]); salva(); await prontos; montaTudo();
     const nd=C.slides.reduce((a,s)=>a+Math.floor((s.texto.match(/==/g)||[]).length/2),0);
     const nb=C.slides.reduce((a,s)=>a+Math.floor((s.texto.match(/\*\*/g)||[]).length/2),0);
     msg(`Pronto: ${C.slides.length} slides · ${nd} destaques amarelos · ${nb} negritos.`+(LOTE.length>1?` Carrossel ${(+$('#lote').value||0)+1} de ${LOTE.length}.`:''), 'ok');
@@ -1022,7 +1030,7 @@ const GUIA = "# Guia do JSON — Motor D27 (todos os modelos)\n\nVocê escreve c
 /* ---------- início ---------- */
 (async()=>{
   await prontos;
-  try{ const s=JSON.parse(localStorage.getItem(K)||'null'); if (s && s.slides){ C=s;
+  try{ const s=JSON.parse(localStorage.getItem(K)||'null'); if (s && s.slides){ C=s; C.slides.forEach((sl,i)=>{ if (sl.pano) ajustaPano(i); });
     if (C.ident!=='cargo') C.ident='nome';
     for (const sl of C.slides){ for (const k of [sl.id, sl.id+'_r']){ const b=await fotoGet(k); if (b){ const im=await blobImg(b); if(im) FOTOS[k]=im; } } } } }catch(e){}
   montaTudo(); montaLote(0); syncFormato();

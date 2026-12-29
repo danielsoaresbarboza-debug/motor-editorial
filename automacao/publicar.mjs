@@ -39,7 +39,7 @@ export function usaApi(falsa) { api = falsa; }
 export function usaApiThreads(falsa) { apiTh = falsa; }
 
 async function esperaPronto(cli, id, campo = 'status_code') {
-  for (let k = 0; k < 30; k++) {
+  for (let k = 0; k < 60; k++) {   // vídeo leva mais tempo para processar
     const j = await cli.chama('GET', `${id}?fields=${campo}`);
     const st = j[campo];
     if (st === 'FINISHED' || st === 'PUBLISHED') return;
@@ -53,23 +53,26 @@ const urlPublica = (pasta, arq) => `https://raw.githubusercontent.com/${REPO}/${
 
 function materiais(pasta) {
   const dir = path.join(FILA, pasta);
-  const imgs = fs.readdirSync(dir).filter(f => /^\d+\.jpe?g$/i.test(f)).sort();
+  const todos = fs.readdirSync(dir);
+  const imgs = todos.filter(f => /^\d+\.jpe?g$/i.test(f)).sort();
+  // slide com "movimento": tem também NN.mp4, que vai no lugar da foto no Instagram e no Threads
+  const itens = imgs.map(f => { const v = f.replace(/\.jpe?g$/i, '.mp4'); return todos.includes(v) ? { arq: v, video: true } : { arq: f, video: false }; });
   const legenda = fs.existsSync(path.join(dir, 'legenda.txt')) ? fs.readFileSync(path.join(dir, 'legenda.txt'), 'utf8') : '';
-  return { imgs, legenda };
+  return { imgs, itens, legenda };
 }
 
 // ---------- Instagram ----------
 async function publicaInstagram(pasta) {
-  const { imgs, legenda } = materiais(pasta);
+  const { imgs, itens, legenda } = materiais(pasta);
   if (!imgs.length) throw new Error('o Instagram precisa de pelo menos uma imagem');
-  if (imgs.length > 20) throw new Error('o Instagram aceita no máximo 20 imagens por carrossel');
+  if (imgs.length > 10) throw new Error('o Instagram aceita no máximo 10 imagens ou vídeos por carrossel');
   if (!IG_USER) { const eu = await api.chama('GET', 'me?fields=user_id,username'); IG_USER = String(eu.user_id || eu.id || ''); log(`Instagram: @${eu.username || '?'}`); }
   let criacao;
   if (imgs.length === 1) {
     criacao = (await api.chama('POST', `${IG_USER}/media`, { image_url: urlPublica(pasta, imgs[0]), caption: legenda.slice(0, 2200) })).id;
   } else {
     const filhos = [];
-    for (const f of imgs) filhos.push((await api.chama('POST', `${IG_USER}/media`, { image_url: urlPublica(pasta, f), is_carousel_item: 'true' })).id);
+    for (const it of itens) filhos.push((await api.chama('POST', `${IG_USER}/media`, it.video ? { media_type: 'VIDEO', video_url: urlPublica(pasta, it.arq), is_carousel_item: 'true' } : { image_url: urlPublica(pasta, it.arq), is_carousel_item: 'true' })).id);
     for (const id of filhos) await esperaPronto(api, id);
     criacao = (await api.chama('POST', `${IG_USER}/media`, { media_type: 'CAROUSEL', children: filhos.join(','), caption: legenda.slice(0, 2200) })).id;
   }
@@ -95,7 +98,7 @@ async function containerThreads(params) {
 }
 async function publicaThreads(pasta, post) {
   if (!TH_USER) { const eu = await apiTh.chama('GET', 'me?fields=id,username'); TH_USER = String(eu.id || ''); log(`Threads: @${eu.username || '?'}`); }
-  const { imgs, legenda } = materiais(pasta);
+  const { imgs, itens, legenda } = materiais(pasta);
   const texto = textoThreads(post, legenda);
   const ia = post.feito_com_ia ? { is_made_with_ai: 'true' } : {};
   let criacao;
@@ -106,7 +109,7 @@ async function publicaThreads(pasta, post) {
     criacao = await containerThreads({ media_type: 'IMAGE', image_url: urlPublica(pasta, imgs[0]), text: texto, ...ia });
   } else {
     const filhos = [];
-    for (const f of imgs.slice(0, 20)) filhos.push((await apiTh.chama('POST', `${TH_USER}/threads`, { media_type: 'IMAGE', image_url: urlPublica(pasta, f), is_carousel_item: 'true' })).id);
+    for (const it of itens.slice(0, 20)) filhos.push((await apiTh.chama('POST', `${TH_USER}/threads`, it.video ? { media_type: 'VIDEO', video_url: urlPublica(pasta, it.arq), is_carousel_item: 'true' } : { media_type: 'IMAGE', image_url: urlPublica(pasta, it.arq), is_carousel_item: 'true' })).id);
     for (const id of filhos) await esperaPronto(apiTh, id, 'status');
     criacao = await containerThreads({ media_type: 'CAROUSEL', children: filhos.join(','), text: texto, ...ia });
   }
@@ -203,7 +206,7 @@ export async function roda(agora = new Date()) {
     if (!erros.length) {
       Object.assign(post, { status: 'publicado', publicado_em: new Date().toISOString(), link: links[0] || '' }); delete post.erro;
       grava(pasta, post); publicou = pasta;
-      for (const f of fs.readdirSync(path.join(FILA, pasta))) if (/\.jpe?g$/i.test(f)) fs.unlinkSync(path.join(FILA, pasta, f));   // libera espaço no repositório
+      for (const f of fs.readdirSync(path.join(FILA, pasta))) if (/\.(jpe?g|mp4)$/i.test(f)) fs.unlinkSync(path.join(FILA, pasta, f));   // libera espaço no repositório
     } else {
       // ao aprovar de novo no app, só as redes que falharam são tentadas outra vez
       Object.assign(post, { status: 'falhou', erro: erros.join(' · ') + (links.length ? ' (as outras redes já saíram)' : '') });

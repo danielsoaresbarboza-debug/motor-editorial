@@ -199,27 +199,30 @@ public class MainActivity extends Activity {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
 
-    /** Grava um PNG na galeria (Imagens/Motor D27) e devolve o endereço. */
+    /** Grava na galeria (Imagens/Motor D27 ou Filmes/Motor D27) e devolve o endereço. PNG, JPG ou MP4 pelo nome do arquivo. */
     Uri gravaImagem(String nome, byte[] bytes) throws Exception {
+        String n = nome.toLowerCase();
+        boolean video = n.endsWith(".mp4");
+        String mime = video ? "video/mp4" : (n.endsWith(".jpg") || n.endsWith(".jpeg")) ? "image/jpeg" : "image/png";
         if (Build.VERSION.SDK_INT >= 29) {
             ContentValues cv = new ContentValues();
-            cv.put(MediaStore.Images.Media.DISPLAY_NAME, nome);
-            cv.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-            cv.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Motor D27");
-            Uri u = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
+            cv.put(MediaStore.MediaColumns.DISPLAY_NAME, nome);
+            cv.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+            cv.put(MediaStore.MediaColumns.RELATIVE_PATH, (video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES) + "/Motor D27");
+            Uri u = getContentResolver().insert(video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cv);
             if (u == null) throw new Exception("sem espaço");
             OutputStream o = getContentResolver().openOutputStream(u);
             o.write(bytes);
             o.close();
             return u;
         } else {
-            File pasta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Motor D27");
+            File pasta = new File(Environment.getExternalStoragePublicDirectory(video ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_PICTURES), "Motor D27");
             pasta.mkdirs();
             File f = new File(pasta, nome);
             FileOutputStream o = new FileOutputStream(f);
             o.write(bytes);
             o.close();
-            MediaScannerConnection.scanFile(this, new String[]{f.getAbsolutePath()}, new String[]{"image/png"}, null);
+            MediaScannerConnection.scanFile(this, new String[]{f.getAbsolutePath()}, new String[]{mime}, null);
             return Uri.fromFile(f);
         }
     }
@@ -246,12 +249,14 @@ public class MainActivity extends Activity {
             try {
                 JSONArray a = new JSONArray(json);
                 final ArrayList<Uri> uris = new ArrayList<>();
+                boolean temVideo = false;
                 for (int k = 0; k < a.length(); k++) {
                     JSONObject o = a.getJSONObject(k);
+                    if (o.getString("nome").toLowerCase().endsWith(".mp4")) temVideo = true;
                     uris.add(gravaImagem(o.getString("nome"), Base64.decode(o.getString("b64"), Base64.DEFAULT)));
                 }
                 final Intent i = new Intent(uris.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
-                i.setType("image/png");
+                i.setType(temVideo ? "*/*" : "image/*");
                 if (uris.size() == 1) i.putExtra(Intent.EXTRA_STREAM, uris.get(0));
                 else i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
                 if (texto != null && texto.length() > 0) i.putExtra(Intent.EXTRA_TEXT, texto);

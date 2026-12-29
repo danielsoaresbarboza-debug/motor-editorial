@@ -1,4 +1,4 @@
-# Postagem automática do Motor D27 (Instagram e Threads)
+# Postagem automática do Motor D27 (Instagram, Threads e TikTok)
 
 **Fluxo:**
 1. O app (aba Fila) grava cada post em `fila/<data>-<título>/`:
@@ -41,6 +41,30 @@
    - marque **Threads** para os carrosséis também saírem lá;
    - os posts de texto vêm no JSON (`"threads":[...]`, veja o guia do JSON).
    - Em "Postar sozinho os temas comuns", o que tiver as palavras da lista de temas sensíveis continua esperando a sua aprovação.
+
+## TikTok (opcional, ~20 min): carrossel como rascunho na caixa do TikTok
+Sem auditoria do TikTok, posts diretos saem só como privados. Por isso o robô manda **rascunho**: chega uma notificação no TikTok, você escolhe a música e posta.
+
+1. **Criar o app:** em https://developers.tiktok.com, abra Manage apps → Connect an app. Preencha:
+   - **Terms of Service URL:** https://danielsoaresbarboza-debug.github.io/motor-editorial/tiktok/termos.html
+   - **Privacy Policy URL:** https://danielsoaresbarboza-debug.github.io/motor-editorial/tiktok/privacidade.html
+   - **Plataforma:** Web. **Site:** https://danielsoaresbarboza-debug.github.io/motor-editorial/
+2. **Produtos:**
+   - **Login Kit**, com o Redirect URI `https://danielsoaresbarboza-debug.github.io/motor-editorial/tiktok/`;
+   - **Content Posting API**, com os escopos `user.info.basic` e `video.upload`. Não precisa ligar "Direct Post".
+3. **Verificar o endereço das fotos:**
+   - Em URL properties, adicione o prefixo `https://danielsoaresbarboza-debug.github.io/motor-editorial/`.
+   - O TikTok entrega um arquivo de assinatura: mande o arquivo para o Claude colocar no repositório e depois toque em Verify.
+4. **Sandbox (para usar já, sem revisão):** crie um Sandbox no app e adicione a sua conta do TikTok como Target user.
+5. **Segredos no GitHub (Settings → Secrets → Actions):**
+   - `TIKTOK_CLIENT_KEY` e `TIKTOK_CLIENT_SECRET`, que estão na página do app;
+   - `TIKTOK_CHAVE`, uma senha longa qualquer, inventada por você. Ela cifra o acesso guardado no repositório e não pode mudar depois.
+6. **Conectar:**
+   - Abra https://danielsoaresbarboza-debug.github.io/motor-editorial/tiktok/, cole a client key, entre com o TikTok e copie o código.
+   - No GitHub, abra Actions → **Conectar TikTok** → Run workflow e cole o código. O código vale por poucos minutos.
+7. **No Motor:** aba Fila → Redes → marque **TikTok**.
+
+A conexão vale 1 ano e o robô renova sozinho. Se vencer, repita o passo 6.
 
 ## Status de um post
 | Status | Significado |

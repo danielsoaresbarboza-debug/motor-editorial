@@ -1,10 +1,11 @@
 // Robô de postagem do Motor D27.
 // Roda no GitHub Actions a cada 15 min. Lê fila/<post>/post.json e publica, pelas APIs oficiais,
 // o post APROVADO cujo horário já chegou (no máximo um post por execução), em cada rede pedida:
-//   Instagram (imagem ou carrossel) e Threads (texto, imagem, carrossel ou fio).
+//   Instagram (imagem ou carrossel), Threads (texto, imagem, carrossel ou fio) e TikTok (rascunho na caixa de entrada).
 // Segredos (Settings → Secrets → Actions): IG_ACCESS_TOKEN, THREADS_ACCESS_TOKEN. Nunca são impressos.
 import fs from 'node:fs';
 import path from 'node:path';
+import * as tiktok from './tiktok.mjs';
 
 const RAIZ = process.env.D27_RAIZ || process.cwd();
 const FILA = path.join(RAIZ, 'fila');
@@ -124,6 +125,7 @@ async function publicaThreads(pasta, post) {
 const REDES = {
   instagram: { nome: 'Instagram', token: () => IG_TOKEN, segredo: 'IG_ACCESS_TOKEN', publica: publicaInstagram },
   threads: { nome: 'Threads', token: () => TH_TOKEN, segredo: 'THREADS_ACCESS_TOKEN', publica: publicaThreads },
+  tiktok: { nome: 'TikTok', token: () => tiktok.conectado(), segredo: 'TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, TIKTOK_CHAVE e o workflow Conectar TikTok', publica: async (pasta, post) => { const { imgs, legenda } = materiais(pasta); return tiktok.publicaTikTok(pasta, post, imgs, legenda); } },
 };
 
 function lePosts() {
@@ -173,7 +175,7 @@ export async function roda(agora = new Date()) {
     const { pasta, post } = devidos[0];
     const redes = redesDo(post);
     post.resultados = post.resultados || {};
-    const faltam = redes.filter(r => !(post.resultados[r] && post.resultados[r].status === 'publicado'));
+    const faltam = redes.filter(r => !(post.resultados[r] && ['publicado', 'pulado'].includes(post.resultados[r].status)));
     const semToken = faltam.filter(r => !REDES[r].token());
     if (semToken.length) {
       const msg = 'Falta conectar: ' + semToken.map(r => `${REDES[r].nome} (segredo ${REDES[r].segredo})`).join(', ') + '.';
@@ -182,19 +184,22 @@ export async function roda(agora = new Date()) {
     if (SECO) { log(`(teste) publicaria: ${pasta} em ${faltam.join(', ')}`); return { falhou, publicou: pasta }; }
     // marca antes de chamar as APIs: se o robô cair no meio, não publica duas vezes
     post.status = 'publicando'; post.tentativa_em = new Date().toISOString(); grava(pasta, post);
-    const erros = [];
+    const erros = []; let adiar = false;
     for (const r of faltam) {
       try {
         const res = await REDES[r].publica(pasta, post);
-        post.resultados[r] = { status: 'publicado', id: res.id, link: res.link, em: new Date().toISOString() };
-        log(`${REDES[r].nome}: publicado ${pasta} ${res.link}`);
+        post.resultados[r] = { status: 'publicado', id: res.id, link: res.link, em: new Date().toISOString(), ...(res.rascunho ? { rascunho: true } : {}) };
+        log(`${REDES[r].nome}: ${res.rascunho ? 'rascunho enviado para a caixa do app' : 'publicado'} ${pasta} ${res.link}`);
       } catch (e) {
+        if (e.pular) { post.resultados[r] = { status: 'pulado', motivo: e.message }; log(`${REDES[r].nome}: pulado (${e.message})`); grava(pasta, post); continue; }
+        if (e.adiar) { adiar = true; log(`${REDES[r].nome}: ${e.message}`); continue; }
         post.resultados[r] = { status: 'falhou', erro: esconde(e.message), em: new Date().toISOString() };
         erros.push(`${REDES[r].nome}: ${esconde(e.message)}`); log(`${REDES[r].nome}: falhou ${pasta}: ${e.message}`);
       }
       grava(pasta, post);
     }
     const links = redes.map(r => post.resultados[r] && post.resultados[r].link).filter(Boolean);
+    if (adiar && !erros.length) { post.status = 'aprovado'; grava(pasta, post); return { falhou: false, publicou: null }; }   // volta na próxima rodada só para a rede que faltou
     if (!erros.length) {
       Object.assign(post, { status: 'publicado', publicado_em: new Date().toISOString(), link: links[0] || '' }); delete post.erro;
       grava(pasta, post); publicou = pasta;

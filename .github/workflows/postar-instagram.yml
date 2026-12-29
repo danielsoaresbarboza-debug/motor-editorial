@@ -1,5 +1,5 @@
 name: Postar nas redes
-# Publica os posts aprovados da pasta fila/ (Instagram e Threads) quando chega o horário de cada um.
+# Publica os posts aprovados da pasta fila/ (Instagram, Threads e rascunho no TikTok) quando chega o horário de cada um.
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"   # a cada 15 min (UTC); o post sai até ~15-30 min depois do horário marcado
@@ -27,13 +27,17 @@ jobs:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_CHAVE: ${{ secrets.TIKTOK_CHAVE }}
         run: node automacao/publicar.mjs ${{ inputs.teste && '--teste' || '' }}
       - name: Salvar a fila atualizada
         if: always()
         run: |
           git config user.name "robo-d27"
           git config user.email "robo-d27@users.noreply.github.com"
-          git add -A fila automacao/estado.json 2>/dev/null || git add -A fila
+          git add -A fila
+          for f in automacao/estado.json automacao/tiktok.token.enc; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && exit 0
           git commit -q -m "fila: atualização do robô [skip ci]"
           for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done

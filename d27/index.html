@@ -59,7 +59,7 @@ textarea.txt{font:17px/1.55 "BSC",system-ui,sans-serif;min-height:150px}
 
 <header class="topo">
   <div class="marca"><div class="logo"></div><div><b>Motor D27</b><small>Carrossel · @danielbarboza.pro</small></div></div>
-  <span class="chip" id="versao">v2.1</span>
+  <span class="chip" id="versao">v2.2</span>
 </header>
 
 <!-- ============ CRIAR ============ -->
@@ -270,6 +270,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
     <p class="d">Onde os carrosséis e as imagens únicas são postados. No Threads, o texto é a legenda (até 500 caracteres) ou o campo "texto_threads" do JSON.</p>
     <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rInsta" style="width:20px;height:20px;accent-color:#FBA122"> Instagram</label>
     <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="rThreads" style="width:20px;height:20px;accent-color:#FBA122"> Threads (o mesmo carrossel)</label>
+    <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="rTiktok" style="width:20px;height:20px;accent-color:#FBA122"> TikTok (chega como rascunho: você põe a música e posta)</label>
     <h2 style="margin-top:16px">Posts do Threads</h2>
     <label class="hint" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="thAuto" style="width:20px;height:20px;accent-color:#FBA122"> Postar sozinho os temas comuns</label>
     <label class="d" for="thSens" style="margin-top:8px;display:block">Temas que sempre esperam sua aprovação (palavras separadas por vírgula)</label><input class="inp" id="thSens">
@@ -328,7 +329,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 'use strict';
 {
-const VERSAO = 'v2.1';
+const VERSAO = 'v2.2';
 /* =========================================================
    Motor D27 — carrossel 1080×1440 (3:4, formato novo do Instagram)
    ========================================================= */
@@ -1047,7 +1048,7 @@ const HPADRAO={completo:'12:30', twitter:'08:40, 15:10, 20:20', imagem:'07:15, 1
 const SENS_PADRAO='filho, paternidade, pai, família, saúde, doença, morte, luto, dinheiro';
 const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } };
 const lsSet=(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} };
-const redesPadrao = () => { const r=[]; if (lsGet('d27_r_insta','1')==='1') r.push('instagram'); if (lsGet('d27_r_threads','0')==='1') r.push('threads'); return r.length?r:['instagram']; };
+const redesPadrao = () => { const r=[]; if (lsGet('d27_r_insta','1')==='1') r.push('instagram'); if (lsGet('d27_r_threads','0')==='1') r.push('threads'); if (lsGet('d27_r_tiktok','0')==='1') r.push('tiktok'); return r.length?r:['instagram']; };
 const precisaRevisao = t => { const sens=lsGet('d27_th_sens',SENS_PADRAO).split(',').map(x=>semAcento(x.trim())).filter(Boolean); const b=semAcento(t||''); return sens.some(w=>new RegExp('(^|[^a-z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z]|$)').test(b)); };
 const horarios = () => { try{ return Object.assign({}, HPADRAO, JSON.parse(localStorage.getItem(HRK)||'{}')); }catch(e){ return {...HPADRAO}; } };
 async function gh(rota, opt={}){
@@ -1155,7 +1156,7 @@ async function mostraFila(){
     else if (f.imgs[0]) im.src=`https://raw.githubusercontent.com/${g.repo}/main/fila/${encodeURIComponent(f.pasta)}/${f.imgs[0]}?v=${encodeURIComponent(f.post.criado_em||'')}`; im.alt=''; d.appendChild(im);
     const c=document.createElement('div'); c.style.flex='1';
     const t=document.createElement('div'); t.className='tt'; t.textContent=f.post.titulo||f.pasta; const st=document.createElement('span'); st.className='st '+f.post.status; st.textContent=NOMEST[f.post.status]||f.post.status; t.appendChild(st); c.appendChild(t);
-    const rs=(f.post.redes||['instagram']).map(r=>{ const x=f.post.resultados&&f.post.resultados[r]; return (r==='threads'?'Threads':'Instagram')+(x?(x.status==='publicado'?' ✓':' ✗'):''); }).join(' + ');
+    const rs=(f.post.redes||['instagram']).map(r=>{ const x=f.post.resultados&&f.post.resultados[r]; const nm={threads:'Threads',tiktok:'TikTok',instagram:'Instagram'}[r]||r; return nm+(x?(x.status==='publicado'?(x.rascunho?' (na caixa)':' ✓'):x.status==='pulado'?' (pulado)':' ✗'):''); }).join(' + ');
     const inf=document.createElement('div'); inf.className='d'; inf.textContent=`${NOME_TIPO[f.post.tipo]||''} · ${rs} · ${f.post.tipo==='threads'?((f.post.threads&&f.post.threads.fio&&f.post.threads.fio.length)?(f.post.threads.fio.length+1)+' partes':'1 post'):(f.post.slides||f.imgs.length)+' slides'} · ${f.post.status==='publicado'&&f.post.publicado_em?'saiu '+fmtData(f.post.publicado_em):fmtData(f.post.publicar_em)}`; c.appendChild(inf);
     if (f.post.erro){ const e=document.createElement('div'); e.className='d'; e.style.color='#FFB0B0'; e.textContent=f.post.erro; c.appendChild(e); }
     const ac=document.createElement('div'); ac.className='ac';
@@ -1164,7 +1165,7 @@ async function mostraFila(){
       const lp=document.createElement('pre'); lp.style.cssText='white-space:pre-wrap;max-width:540px;margin:0 auto 14px;color:#ddd;font:15px/1.45 system-ui'; lp.textContent='Carregando a legenda…'; v.appendChild(lp); $('#ver').style.display='block';
       try{ const ref=await gh('/contents/fila/'+encodeURIComponent(f.pasta)+'/legenda.txt'); lp.textContent=new TextDecoder().decode(Uint8Array.from(atob(ref.content.replace(/\n/g,'')),c=>c.charCodeAt(0)))||'(sem legenda)'; }catch(e){ lp.textContent='(sem legenda)'; } };
     if (f.imgs.length || f.post.threads){ im.style.cursor='pointer'; im.onclick=ver; }
-    if (f.post.status==='publicado'){ for (const [r,x] of Object.entries(f.post.resultados||{instagram:{link:f.post.link}})){ if (!x||!x.link) continue; const a=document.createElement('a'); a.href=x.link; a.target='_blank'; a.rel='noopener'; a.className='btn'; a.textContent='Ver no '+(r==='threads'?'Threads':'Instagram'); ac.appendChild(a); } }
+    if (f.post.status==='publicado'){ for (const [r,x] of Object.entries(f.post.resultados||{instagram:{link:f.post.link}})){ if (!x||!x.link) continue; const a=document.createElement('a'); a.href=x.link; a.target='_blank'; a.rel='noopener'; a.className='btn'; a.textContent='Ver no '+({threads:'Threads',tiktok:'TikTok'}[r]||'Instagram'); ac.appendChild(a); } if ((f.post.resultados||{}).tiktok && f.post.resultados.tiktok.rascunho){ const n=document.createElement('div'); n.className='d'; n.textContent='TikTok: abra a notificação na caixa de entrada do TikTok para pôr a música e postar.'; c.appendChild(n); } }
     else {
       if (f.imgs.length || f.post.threads) bt('Ver post','',ver);
       if (f.post.status!=='aprovado' && f.post.status!=='publicando') bt('Aprovar','pri',()=>salvaPost(f,{status:'aprovado', aprovado_em:new Date().toISOString(), ...(Date.parse(f.post.publicar_em)<Date.now()?{publicar_em:new Date(Date.now()+5*60000).toISOString()}:{})},`fila: aprovado ${f.post.titulo}`));
@@ -1227,6 +1228,7 @@ $('#thEnviar').onclick=async()=>{ const b=$('#thEnviar'); if (b.disabled || !TH_
   $('#hThreads').addEventListener('change',()=>{ const h=horarios(); h.threads=$('#hThreads').value; lsSet(HRK, JSON.stringify(h)); });
   $('#rInsta').checked=lsGet('d27_r_insta','1')==='1'; $('#rThreads').checked=lsGet('d27_r_threads','0')==='1';
   $('#rInsta').onchange=e=>lsSet('d27_r_insta',e.target.checked?'1':'0'); $('#rThreads').onchange=e=>lsSet('d27_r_threads',e.target.checked?'1':'0');
+  $('#rTiktok').checked=lsGet('d27_r_tiktok','0')==='1'; $('#rTiktok').onchange=e=>lsSet('d27_r_tiktok',e.target.checked?'1':'0');
   $('#thAuto').checked=lsGet('d27_th_auto','0')==='1'; $('#thAuto').onchange=e=>{ lsSet('d27_th_auto',e.target.checked?'1':'0'); montaThreads(); };
   $('#thSens').value=lsGet('d27_th_sens',SENS_PADRAO); $('#thSens').addEventListener('change',()=>{ lsSet('d27_th_sens',$('#thSens').value); montaThreads(); }); }
 

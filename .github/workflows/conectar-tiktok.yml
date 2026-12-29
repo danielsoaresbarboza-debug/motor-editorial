@@ -1,0 +1,35 @@
+name: Conectar TikTok
+# Rode uma vez depois de entrar pela página .../motor-editorial/tiktok/ e copiar o código.
+on:
+  workflow_dispatch:
+    inputs:
+      codigo:
+        description: "Código mostrado pela página /tiktok/ (vale por poucos minutos)"
+        required: true
+permissions:
+  contents: write
+jobs:
+  conectar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Esconder o código nos registros
+        run: echo "::add-mask::${{ inputs.codigo }}"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Trocar o código pelo acesso
+        env:
+          CODIGO: ${{ inputs.codigo }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_CHAVE: ${{ secrets.TIKTOK_CHAVE }}
+        run: node automacao/tiktok-conectar.mjs
+      - name: Guardar a conexão (cifrada)
+        run: |
+          git config user.name "robo-d27"
+          git config user.email "robo-d27@users.noreply.github.com"
+          git add automacao/tiktok.token.enc
+          git commit -q -m "tiktok: conexão atualizada [skip ci]"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1

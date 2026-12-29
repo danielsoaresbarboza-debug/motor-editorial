@@ -119,27 +119,59 @@ function layout(txt, w, st){
   const h = lines.length ? lines[lines.length-1].y + st.s*Math.max(1, Math.min(st.lh,1.2)) : 0;
   return {lines, h, lh};
 }
+// efeito nos títulos em caixa alta sobre fundo escuro/foto: 'vidro' | 'luz' | 'cromo' | '' (definido por carrossel)
+let EFEITO='';
+const claraCor = c => { const m=/^#?([0-9a-f]{6})$/i.exec(c||''); if(!m) return false; const n=parseInt(m[1],16); return (0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255 > 0.6; };
 function pinta(ctx, lay, x, y, w, st){
   const s=st.s, esp=mede(' ',false,s,st);
+  const fx = EFEITO && (st.tit||st.fam==='MONT') && st.caps && claraCor(st.cor) ? EFEITO : '';
   ctx.save(); ctx.textBaseline='alphabetic';
   try{ ctx.letterSpacing=(st.ls*s)+'px'; }catch(e){}
   const top = (st.lh<1 ? s*0.02 : (st.lh*s - s)/2) ;
-  for (const l of lay.lines){
-    const pe=[]; let lx=0;
-    l.ws.forEach((wd,wi)=>{ for (const r of wd){ const lw=mede(r.t,st.tudoB||r.b,s,st); pe.push({r,x:lx,lw}); lx+=lw; } if (wi<l.ws.length-1){ pe.push({esp:true,x:lx,lw:esp}); lx+=esp; } });
-    const ox = st.al==='r' ? x+w-lx : st.al==='c' ? x+(w-lx)/2 : x;
-    const by = Math.round(y + l.y + top + s*0.80);
+  const escreve = (c, pe, ox, by) => {
     let k=0;
     while (k<pe.length){
       const p=pe[k]; if (p.esp){ k++; continue; }
       if (p.r.c){
         let e=k; while (e+1<pe.length && (pe[e+1].esp ? (pe[e+2] && !pe[e+2].esp && pe[e+2].r.c) : pe[e+1].r.c)) e++;
         const x0=ox+pe[k].x, x1=ox+pe[e].x+pe[e].lw;
-        const g=ctx.createLinearGradient(x0,0,Math.max(x1,x0+1),0); const G=st.grad||AMARELO; g.addColorStop(0,G[0]); g.addColorStop(1,G[1]);
-        for (let q=k;q<=e;q++){ const pp=pe[q]; if(pp.esp) continue; ctx.font=fonte({...st,b:st.tudoB||pp.r.b},s); ctx.fillStyle=g; ctx.fillText(st.caps?pp.r.t.toUpperCase():pp.r.t, ox+pp.x, by); }
+        const g=c.createLinearGradient(x0,0,Math.max(x1,x0+1),0); const G=st.grad||AMARELO; g.addColorStop(0,G[0]); g.addColorStop(1,G[1]);
+        for (let q=k;q<=e;q++){ const pp=pe[q]; if(pp.esp) continue; c.font=fonte({...st,b:st.tudoB||pp.r.b},s); c.fillStyle=g; c.fillText(st.caps?pp.r.t.toUpperCase():pp.r.t, ox+pp.x, by); }
         k=e+1;
-      } else { ctx.font=fonte({...st,b:st.tudoB||p.r.b},s); ctx.fillStyle=(p.r.b&&!st.tudoB)?(st.corB||st.cor):st.cor; ctx.fillText(st.caps?p.r.t.toUpperCase():p.r.t, ox+p.x, by); k++; }
+      } else { c.font=fonte({...st,b:st.tudoB||p.r.b},s); c.fillStyle=(p.r.b&&!st.tudoB)?(st.corB||st.cor):st.cor; c.fillText(st.caps?p.r.t.toUpperCase():p.r.t, ox+p.x, by); k++; }
     }
+  };
+  for (const l of lay.lines){
+    const pe=[]; let lx=0;
+    l.ws.forEach((wd,wi)=>{ for (const r of wd){ const lw=mede(r.t,st.tudoB||r.b,s,st); pe.push({r,x:lx,lw}); lx+=lw; } if (wi<l.ws.length-1){ pe.push({esp:true,x:lx,lw:esp}); lx+=esp; } });
+    const ox = st.al==='r' ? x+w-lx : st.al==='c' ? x+(w-lx)/2 : x;
+    const by = Math.round(y + l.y + top + s*0.80);
+    if (!fx){ escreve(ctx, pe, ox, by); continue; }
+    // a linha é desenhada à parte, recebe a luz por cima só nas letras e volta com sombra
+    const pad=Math.ceil(s*0.5), asc=s*0.86, alt=s*1.12;
+    const oc=document.createElement('canvas'); oc.width=Math.ceil(lx+pad*2); oc.height=Math.ceil(alt+pad*2);
+    const o=oc.getContext('2d'); o.textBaseline='alphabetic'; try{ o.letterSpacing=(st.ls*s)+'px'; }catch(e){}
+    const bx=pad, bb=pad+asc; escreve(o, pe, bx, bb);
+    const t0=pad+asc-s*0.74, t1=pad+asc+s*0.02;      // topo e pé das maiúsculas
+    o.globalCompositeOperation='source-atop';
+    if (fx==='vidro'){
+      let g=o.createLinearGradient(0,t0,0,t1); g.addColorStop(0,'rgba(255,255,255,0.55)'); g.addColorStop(0.42,'rgba(255,255,255,0.08)'); g.addColorStop(0.5,'rgba(150,160,175,0.16)'); g.addColorStop(1,'rgba(120,130,150,0.30)');
+      o.fillStyle=g; o.fillRect(0,0,oc.width,oc.height);
+      g=o.createLinearGradient(0,t0,oc.width*0.35,t1); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(0.47,'rgba(255,255,255,0)'); g.addColorStop(0.5,'rgba(255,255,255,0.35)'); g.addColorStop(0.56,'rgba(255,255,255,0)'); g.addColorStop(1,'rgba(255,255,255,0)');
+      o.fillStyle=g; o.fillRect(0,0,oc.width,oc.height);
+    } else if (fx==='cromo'){
+      const g=o.createLinearGradient(0,t0,0,t1); g.addColorStop(0,'rgba(255,255,255,0.35)'); g.addColorStop(0.48,'rgba(255,255,255,0.05)'); g.addColorStop(0.5,'rgba(60,70,85,0.42)'); g.addColorStop(0.62,'rgba(90,100,115,0.25)'); g.addColorStop(1,'rgba(255,255,255,0.18)');
+      o.fillStyle=g; o.fillRect(0,0,oc.width,oc.height);
+    } else if (fx==='luz'){
+      const g=o.createLinearGradient(0,t0,0,t1); g.addColorStop(0,'rgba(255,255,255,0.35)'); g.addColorStop(0.5,'rgba(255,255,255,0)'); g.addColorStop(1,'rgba(255,214,170,0.22)');
+      o.fillStyle=g; o.fillRect(0,0,oc.width,oc.height);
+    }
+    const dx=ox-bx, dy=by-bb;
+    ctx.save();
+    ctx.shadowColor='rgba(0,0,0,0.45)'; ctx.shadowBlur=s*0.22; ctx.shadowOffsetY=s*0.05; ctx.drawImage(oc,dx,dy);
+    if (fx==='luz'){ ctx.shadowColor='rgba(255,170,80,0.75)'; ctx.shadowBlur=s*0.5; ctx.shadowOffsetY=0; ctx.globalAlpha=0.8; ctx.drawImage(oc,dx,dy); }
+    if (fx==='vidro'){ ctx.shadowColor='rgba(255,255,255,0.35)'; ctx.shadowBlur=s*0.3; ctx.shadowOffsetY=0; ctx.globalAlpha=0.28; ctx.drawImage(oc,dx,dy); }
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -305,7 +337,7 @@ L['capa'] = { nome:'Capa com foto', grupo:'Carrossel', campos:['titulo','subtitu
     const dir = sl.alinhar==='direita', al=dir?'r':'l';
     const ws = 620, xs = dir ? MX+CW-ws : MX;
     const sub = bloco(null, sl.subtitulo, xs, 0, ws, E.subtitulo());
-    const fim = env.H-250, ySub = fim-sub.h;
+    const fim = ultimo ? env.H-400 : env.H-250, ySub = fim-sub.h;   // no último slide o texto sobe para dar lugar ao "Leia a legenda"
     const TW = 740, xt = dir ? MX+CW-TW : MX;
     const tit = bloco(null, sl.titulo, xt, 0, TW, E.tituloCaps(93), 420);
     const yTit = ySub - 18 - tit.h;
@@ -526,5 +558,5 @@ function listaItens(v){
   if (Array.isArray(v)) return v.map(x=>typeof x==='string'?{titulo:x}:{titulo:x.titulo||x.title||'', texto:x.texto||x.text||''});
   return String(v||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const [a,...b]=l.split('|'); return {titulo:a.trim(), texto:b.join('|').trim()}; });
 }
-window.D27M = { L, CAMPOS, CTAS, PRONTOS, carregaFontes, listaItens, avisos:()=>AV.slice(), limpaAvisos:()=>{AV.length=0;}, altura:(lay)=> (L[lay]&&L[lay].altura)||1440 };
+window.D27M = { efeito:(v)=>{ EFEITO = ['vidro','luz','cromo'].includes(v)?v:''; }, L, CAMPOS, CTAS, PRONTOS, carregaFontes, listaItens, avisos:()=>AV.slice(), limpaAvisos:()=>{AV.length=0;}, altura:(lay)=> (L[lay]&&L[lay].altura)||1440 };
 })();

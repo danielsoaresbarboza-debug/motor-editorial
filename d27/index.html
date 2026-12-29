@@ -59,7 +59,7 @@ textarea.txt{font:17px/1.55 "BSC",system-ui,sans-serif;min-height:150px}
 
 <header class="topo">
   <div class="marca"><div class="logo"></div><div><b>Motor D27</b><small>Carrossel · @danielbarboza.pro</small></div></div>
-  <span class="chip" id="versao">v2.2</span>
+  <span class="chip" id="versao">v2.3</span>
 </header>
 
 <!-- ============ CRIAR ============ -->
@@ -233,6 +233,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
     <div class="seg" id="segFormato"><button data-p="34">3:4 · manual</button><button data-p="45">4:5 · automático</button></div>
   </div>
   <div class="card">
+    <h2>Efeito nos títulos</h2>
+    <p class="d">Luz nas letras dos títulos em caixa alta sobre foto ou fundo escuro (capa, imagem única). O JSON pode trocar por carrossel com "efeito".</p>
+    <div class="seg" id="segEfeito"><button data-e="nenhum">Nenhum</button><button data-e="vidro">Vidro</button><button data-e="luz">Luz</button><button data-e="cromo">Cromo</button></div>
+  </div>
+  <div class="card">
     <h2>Fotos automáticas</h2>
     <p class="d">Com uma chave gratuita de banco de fotos, o botão Fotos auto escolhe fotos profissionais em alta resolução para cada slide. Sem chave, ele usa Openverse e Wikimedia. As chaves ficam só neste aparelho.</p>
     <label class="d" for="kPexels">Pexels (<a href="https://www.pexels.com/api/new/" target="_blank" rel="noopener">pegar chave</a>)</label><input class="inp" id="kPexels" autocomplete="off" spellcheck="false" placeholder="cole a chave da Pexels">
@@ -329,7 +334,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 'use strict';
 {
-const VERSAO = 'v2.2';
+const VERSAO = 'v2.3';
 /* =========================================================
    Motor D27 — carrossel 1080×1440 (3:4, formato novo do Instagram)
    ========================================================= */
@@ -464,7 +469,7 @@ function normaliza(j){
   const ident = /cargo|comunica/i.test(c.identificacao||'') ? 'cargo' : 'nome';
   const pr = String(c.proporcao||c.formato||c.aspecto||'');
   const formato = /4\s*[:x×\/]\s*5|^45$|auto/i.test(pr) ? '45' : /3\s*[:x×\/]\s*4|^34$/i.test(pr) ? '34' : null;
-  return { titulo: c.titulo||c.title||'', fundo, ident, slides, legenda: String(c.legenda||c.caption||''), formato, textoThreads: c.texto_threads||c.textoThreads||null };
+  return { titulo: c.titulo||c.title||'', fundo, ident, slides, legenda: String(c.legenda||c.caption||''), formato, textoThreads: c.texto_threads||c.textoThreads||null, efeito: c.efeito||null };
 }
 
 /* =========================================================
@@ -620,7 +625,8 @@ function desenha(ctx, i){
     const hh=alturaDe(sl0); if (ctx.canvas.height!==hh){ ctx.canvas.height=hh; }
     ctx.clearRect(0,0,W,hh); sl0._foto=null;
     const env={W, H:hh, IMG, foto:(s,slot)=> slot==='r' ? (FOTOS[s.id+'_r']||null) : fotoDe(i), registraFoto:(s,r)=>{ s._foto=r; }};
-    D27M.limpaAvisos();
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.fillStyle=temaDe(i)==='claro'?'#F3F3F2':'#0B0907'; ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height); ctx.restore();   // limpa o slide anterior
+    D27M.limpaAvisos(); D27M.efeito(sl0.efeito ?? C.efeito ?? lsGet('d27_efeito','vidro'));
     try{ D27M.L[sl0.layout].desenha(ctx, env, sl0, temaDe(i), i===C.slides.length-1); }catch(e){ console.error(e); }
     sl0._avisos=D27M.avisos();
     return {cabe:true, s:cfg().tam, modelo:true};
@@ -1002,7 +1008,9 @@ const syncTxt = [
   liga('#rTam','#oTam', ()=>cfg().tam, v=>{ if(C){C.tam=v; redesenhaTudo(); salva();} }, v=>v+' px'),
   liga('#rPar','#oPar', ()=>cfg().par, v=>{ if(C){C.par=v; redesenhaTudo(); salva();} }, v=>Math.round(v*100)+'%'),
 ];
-function syncFormato(){ const f=(C&&C.formato)||(()=>{ try{ return localStorage.getItem('d27_formato')||'34'; }catch(e){ return '34'; } })(); $$('#segFormato button').forEach(x=>x.classList.toggle('on',x.dataset.p===f)); }
+function syncEfeito(){ const e=(C&&C.efeito)||lsGet('d27_efeito','vidro'); $$('#segEfeito button').forEach(x=>x.classList.toggle('on',x.dataset.e===e)); }
+$$('#segEfeito button').forEach(b=>b.onclick=()=>{ const e=b.dataset.e; lsSet('d27_efeito',e); if (C){ C.efeito=e; salva(); montaTudo(); } syncEfeito(); });
+function syncFormato(){ syncEfeito(); const f=(C&&C.formato)||(()=>{ try{ return localStorage.getItem('d27_formato')||'34'; }catch(e){ return '34'; } })(); $$('#segFormato button').forEach(x=>x.classList.toggle('on',x.dataset.p===f)); }
 $$('#segFormato button').forEach(b=>b.onclick=()=>{ const f=b.dataset.p; try{ localStorage.setItem('d27_formato',f); }catch(e){} if (C){ C.formato=f; salva(); PANO.clear(); montaTudo(); } syncFormato(); });
 { const K=chaves(); $('#kPexels').value=K.pexels||''; $('#kUnsplash').value=K.unsplash||''; $('#kPixabay').value=K.pixabay||'';
   let af=null; try{ af=localStorage.getItem('d27_autofoto'); }catch(e){} $('#chkAutoFoto').checked = af==='1';

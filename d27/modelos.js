@@ -487,12 +487,12 @@ L['numero'] = { nome:'Número gigante (dado)', grupo:'Carrossel', campos:['etiqu
   }};
 // EDITORIAL: estrutura dos carrosséis informativos (3 níveis: etiqueta pequena, título condensado grande, texto em 2 tons),
 // texto alinhado por baixo (o terço de cima respira), número grande de fundo e barra de progresso. Identidade do Daniel.
-L['editorial'] = { nome:'Editorial (informativo)', grupo:'Carrossel', campos:['etiqueta','titulo','numero','corpo','itens','fonte'],
+L['editorial'] = { nome:'Editorial (informativo)', grupo:'Carrossel', campos:['etiqueta','titulo','numero','corpo','corpo2','itens','fonte'], foto:true, fotoOpcional:true, fotoNome:'Foto ou print em caixa no meio do texto',
   desenha(ctx, env, sl, tema, ultimo){
     const T=COR[tema], am=!!T.amarelo, cl=T.claro;
     fundo(ctx, env, tema);
     // número do slide, enorme e quase invisível, no canto (textura editorial)
-    if (env.i!=null){ ctx.save(); ctx.font='700 430px BCOND'; ctx.textAlign='right'; try{ ctx.letterSpacing='-14px'; }catch(e){} ctx.fillStyle = am?'rgba(26,16,6,0.07)':cl?'rgba(0,0,0,0.045)':'rgba(255,255,255,0.045)'; ctx.fillText(String(env.i+1).padStart(2,'0'), env.W+18, env.H-290); ctx.restore(); }
+    if (env.i!=null && !(sl.foto || env.foto(sl,'f'))){ ctx.save(); ctx.font='700 430px BCOND'; ctx.textAlign='right'; try{ ctx.letterSpacing='-14px'; }catch(e){} ctx.fillStyle = am?'rgba(26,16,6,0.07)':cl?'rgba(0,0,0,0.045)':'rgba(255,255,255,0.045)'; ctx.fillText(String(env.i+1).padStart(2,'0'), env.W+18, env.H-290); ctx.restore(); }
     perfil(ctx, env, 93, 83, tema);
     const corTit = am?'#1A1006':cl?'#1A181B':'#FFFFFF', G = am?['#1A1006','#3A2408']:cl?AMARELO_CLARO:AMARELO;
     const stT={...E.tituloCaps(cl?88:94), lh:0.95, ls:-0.025, cor:corTit, grad:G, min:56};
@@ -500,8 +500,31 @@ L['editorial'] = { nome:'Editorial (informativo)', grupo:'Carrossel', campos:['e
     const stN={...E.tituloCaps(String(sl.numero||'').replace(/==|\*\*/g,'').length<=4?330:240), lh:0.9, ls:-0.03, cor:corTit, grad:G, min:110};
     const num=String(sl.numero||'').trim();
     if (num){ for (const p of num.replace(/==|\*\*/g,'').toUpperCase().split(/\s+/).filter(Boolean)){ const ww=mede(p,true,stN.s,stN); if (ww>CW) stN.s=Math.floor(stN.s*CW/ww*0.97); } stN.min=Math.min(stN.min,stN.s); }
+    // COM FOTO: texto em cima, foto (ou print) em caixa no meio, texto embaixo, como nos informativos da BrandsDecoded
+    if (sl.foto || env.foto(sl,'f')){
+      const topo2=225, fim2=env.H-250, gap=44;
+      const stF={...stC, s:42, lh:1.34, min:30, cor: am?'rgba(26,16,6,0.86)':cl?'rgba(26,24,27,0.78)':'rgba(255,255,255,0.70)'};
+      const stT2={...stT, s:cl?72:76, min:48};
+      const hE2 = sl.etiqueta?66+20:0;
+      const hT2 = sl.titulo ? bloco(null, sl.titulo, MX, 0, CW, stT2, 260).h+26 : 0;
+      const hC1 = sl.corpo ? bloco(null, sl.corpo, MX, 0, CW, stF, 340).h : 0;
+      const hC2 = sl.corpo2 ? bloco(null, sl.corpo2, MX, 0, CW, stF, 300).h : 0;
+      const resto2 = fim2-topo2-hE2-hT2-hC1-hC2-(sl.corpo?gap:0)-(sl.corpo2?gap:0)-(sl.fonte?40:0);
+      const fh = Math.max(330, Math.min(640, resto2));
+      let y = topo2 + Math.max(0, (resto2-fh)*0.35);
+      if (sl.etiqueta){ etiqueta(ctx, MX+6, y, sl.etiqueta); y+=hE2; }
+      if (sl.titulo){ bloco(ctx, sl.titulo, MX, y, CW, stT2, 260); y+=hT2; }
+      if (sl.corpo){ bloco(ctx, sl.corpo, MX, y, CW, stF, 340); y+=hC1+gap; }
+      foto(ctx, env, sl, 'f', MX, y, CW, fh, 18, tema); y+=fh+(sl.corpo2?gap:0);
+      if (sl.corpo2){ bloco(ctx, sl.corpo2, MX, y, CW, stF, 300); y+=hC2; }
+      if (sl.fonte){ ctx.save(); ctx.font='400 24px BARLOW'; ctx.fillStyle = am?'rgba(26,16,6,0.6)':cl?'rgba(46,44,47,0.55)':'rgba(255,255,255,0.45)'; ctx.fillText('Fonte: '+String(sl.fonte).replace(/^fonte:\s*/i,''), MX+4, y+34); ctx.restore(); }
+      if (env.i!=null && env.n>1){ const x0=MX, x1=760, yb=env.H-176, f=(env.i+1)/env.n; ctx.save(); ctx.fillStyle = am?'rgba(26,16,6,0.15)':cl?'rgba(0,0,0,0.09)':'rgba(255,255,255,0.12)'; rr(ctx,x0,yb,x1-x0,4,2); ctx.fill(); ctx.fillStyle = am?'#1A1006':cl?'#E8960F':'#FFB21D'; rr(ctx,x0,yb,(x1-x0)*f,4,2); ctx.fill(); ctx.restore(); }
+      rodape(ctx, env, sl, tema, ultimo);
+      return;
+    }
     const itens = listaItens(sl.itens||'').map(it=>it.texto?`**${it.titulo}** ${it.texto}`:it.titulo);
     const stI={...stC, s:39, lh:1.38};
+    if (sl.corpo2) sl = {...sl, corpo: (sl.corpo? sl.corpo+'\n\n' : '')+sl.corpo2};
     const card = !!sl.card && !!sl.corpo, pad = card?46:0;
     // mede de baixo para cima
     const fim=env.H-255, topo=250, livre=fim-topo;
@@ -664,7 +687,7 @@ L['reels'] = { nome:'Capa de Reels', grupo:'Reels', altura:1920, campos:['serie'
 const CAMPOS = {
   titulo:'Título', subtitulo:'Subtítulo', corpo:'Texto', etiqueta:'Etiqueta amarela', itens:'Itens (um por linha; use “título | texto”)',
   citacao:'Citação', palavra:'Palavra gigante', creditoNome:'Nome na foto (ex.: Thomas Edison)', creditoInfo:'Descrição do nome',
-  numero:'Número (ex.: 475 milhões; use == == para o amarelo)', fonte:'Fonte do dado (aparece pequena)',
+  numero:'Número (ex.: 475 milhões; use == == para o amarelo)', corpo2:'Texto depois da foto', fonte:'Fonte do dado (aparece pequena)',
   serie:'Série (ex.: Análises de Cases)', chamada:'Tipo de chamada', destaque:'Frase em amarelo', pronto:'Qual slide pronto',
 };
 function listaItens(v){

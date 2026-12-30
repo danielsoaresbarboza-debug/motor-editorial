@@ -347,7 +347,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 'use strict';
 {
-const VERSAO = 'v2.8';
+const VERSAO = 'v2.8.1';
 /* =========================================================
    Motor D27 — carrossel 1080×1440 (3:4, formato novo do Instagram)
    ========================================================= */
@@ -953,16 +953,21 @@ async function bancosFotos(q, orient, pag=1){
   const nota=x=>x.peso*10 - x.pos*0.7 + ((orient==='paisagem') ? (x.w>x.h*1.3?3:0) : (x.h>=x.w?3:0)) + (Math.min(x.w,x.h)>=1600?1:0);
   return out.sort((a,b)=>nota(b)-nota(a));
 }
+// Os bancos sem cadastro limitam pedidos por minuto. Quando um recusa, ele descansa um minuto e o aviso explica o motivo.
+const PAUSA={}; const descansa=n=>PAUSA[n]>Date.now(), recusou=n=>{ PAUSA[n]=Date.now()+60000; return []; };
+const avisoLimite=()=>descansa('ov')||descansa('wm') ? ` ${descansa('ov')&&descansa('wm')?'Os bancos sem cadastro recusaram':'Um dos bancos sem cadastro recusou'} por excesso de pedidos: espere um minuto`+(chaves().pexels?'.':' ou ponha a chave grátis da Pexels nos Ajustes.') : '';
 // Openverse e Wikimedia: sem chave. Só entram licenças que permitem uso comercial e adaptação (o post corta a foto e põe texto por cima).
 async function openverse(q, orient, pag=1){
+  if (descansa('ov')) return [];
   const u=new URL('https://api.openverse.org/v1/images/');   // sem cadastro, o limite é de 20 por pedido
   for (const [k,v] of Object.entries({q, page_size:20, page:pag, mature:'false', license_type:'commercial,modification', category:'photograph', ...(orient==='retrato'?{aspect_ratio:'tall,square'}:orient==='paisagem'?{aspect_ratio:'wide'}:{})})) u.searchParams.set(k,v);
-  try{ const r=await fetch(u); if (!r.ok) return []; return ((await r.json()).results||[]).map((x,k)=>({url:x.url, mini:x.thumbnail||x.url, autor:x.creator||'', lic:x.license?(/^(cc0|pdm)$/i.test(x.license)?'domínio público':('CC '+String(x.license).toUpperCase()+' '+(x.license_version||'')).trim()):'', fonte:'Openverse', w:x.width, h:x.height, pos:k, peso:1})); }catch(e){ return []; }
+  try{ const r=await fetch(u); if (r.status===429) return recusou('ov'); if (!r.ok) return []; return ((await r.json()).results||[]).map((x,k)=>({url:x.url, mini:x.thumbnail||x.url, autor:x.creator||'', lic:x.license?(/^(cc0|pdm)$/i.test(x.license)?'domínio público':('CC '+String(x.license).toUpperCase()+' '+(x.license_version||'')).trim()):'', fonte:'Openverse', w:x.width, h:x.height, pos:k, peso:1})); }catch(e){ return []; }
 }
 async function wikimedia(q, pag=1){
+  if (descansa('wm')) return [];
   const limpa=t=>String(t||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(), tam=(u,n)=>u.replace(/\/(\d+)px-/,'/'+n+'px-');
   try{ const r=await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsroffset='+(pag-1)*30+'&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1920');
-    if (!r.ok) return []; const j=await r.json();
+    if (r.status===429) return recusou('wm'); if (!r.ok) return []; const j=await r.json(); if (j.error) return recusou('wm');
     return Object.values((j.query&&j.query.pages)||{}).sort((a,b)=>(a.index||0)-(b.index||0)).map((pg,k)=>{ const ii=pg.imageinfo&&pg.imageinfo[0]; if (!ii||!ii.thumburl) return null; const md=ii.extmetadata||{}, e=Math.min(1,1920/(ii.width||1920));
       return {url:ii.thumburl, mini:tam(ii.thumburl,500), autor:limpa(md.Artist&&md.Artist.value).slice(0,60), lic:limpa(md.LicenseShortName&&md.LicenseShortName.value), fonte:'Wikimedia', w:Math.round(ii.width*e), h:Math.round(ii.height*e), pos:k, peso:0}; }).filter(Boolean);
   }catch(e){ return []; }
@@ -975,10 +980,10 @@ const nitida = (x,a) => !x.w || !x.h || Math.max(a.w/x.w, a.h/x.h) <= 1.15;   //
 async function buscaFotos(q, a, {pag=1, pessoa=''}={}){
   const orient=orientDe(a), alt=String(q).split(/[|;]/).map(s=>s.trim()).filter(Boolean).slice(0,4), vi=new Set(), out=[];
   const poe=l=>{ for (const x of l) if (x.url && !vi.has(x.url) && nitida(x,a)){ vi.add(x.url); out.push(x); } };
-  const roda=async t=>{ (await Promise.all([bancosFotos(t,orient,pag), openverse(t,orient,pag), wikimedia(t,pag)])).forEach(poe); };
+  const roda=async t=>{ const b=await bancosFotos(t,orient,pag); poe(b); if (b.length<40) (await Promise.all([openverse(t,orient,pag), wikimedia(t,pag)])).forEach(poe); };   // com chave, os bancos com cadastro bastam
   // pessoa real: só acervos de foto documental (banco de imagem devolve gente parecida). Primeiro na cena pedida, depois só o nome, sem exigir a orientação
   if (pessoa){ for (const t of [...alt.map(x=>x.toLowerCase().includes(pessoa.toLowerCase())?x:pessoa+' '+x), pessoa]) (await Promise.all([wikimedia(t,pag), openverse(t,'tanto-faz',pag)])).forEach(l=>poe(l.map(x=>({...x, pessoa:true})))); return out; }
-  for (const t of alt) await roda(t);
+  for (const t of alt){ await roda(t); if (out.length>=EXAMINA) break; }
   if (out.length<20){ const p=(alt[0]||'').split(/\s+/); if (p.length>2) for (const t of [p.slice(0,2).join(' '), p.slice(-2).join(' ')]){ await roda(t); if (out.length>=20) break; } }   // busca comprida demais volta vazia
   return out;
 }
@@ -1025,7 +1030,7 @@ async function mostraBusca(q, denovo){
   const sl=sF(), M=$('#msgBusca'); $('#qBusca').value=q; M.textContent='Procurando…'; $('#grade').innerHTML='';
   let s=SUG.get(sl.id); if (denovo || !s || s.q!==q) s=await sugere(sl, q, t=>{ if (sF()===sl) M.textContent=t; });
   if (sF()!==sl) return; mostraSug(); foraDosBancos(sl, q);
-  M.textContent = s.lista.length ? `${s.lista.length} sugestões${s.ia?', da que mais combina para a que menos combina':' (a IA de fotos não ligou; a ordem é a dos bancos)'}. ${s.forte?'':'Nenhuma mostra bem a cena pedida: vale trocar as palavras. '}O crédito vai sozinho para a legenda.` : 'Nada encontrado com boa resolução. Tente outras palavras, em inglês costuma achar mais.';
+  M.textContent = s.lista.length ? `${s.lista.length} sugestões${s.ia?', da que mais combina para a que menos combina':' (a IA de fotos não ligou; a ordem é a dos bancos)'}. ${s.forte?'':'Nenhuma mostra bem a cena pedida: vale trocar as palavras. '}O crédito vai sozinho para a legenda.` : 'Nada encontrado com boa resolução. '+(avisoLimite().trim()||'Tente outras palavras, em inglês costuma achar mais.');
   $('#grade').innerHTML=''; s.lista.forEach((x,k)=>$('#grade').appendChild(miniFoto(x,k,s.ia,async()=>{ M.textContent='Baixando a foto…'; const ok=await poeFotoUrl(sl, x); if (ok){ $('#busca').classList.remove('on'); abreSlide(); } else M.textContent='Essa foto não baixou. Tente outra.'; })));
 }
 /* Faixa de sugestões no próprio slide: um toque troca a foto. */
@@ -1065,7 +1070,7 @@ async function autoFotos(){ const b=$('#autoFotos'); if (b.disabled) return; b.d
     const s=await sugere(sl, termoBusca(sl), t=>msg(nn+'. '+t+'.','ok')); let ok=false;
     for (const x of s.lista.filter(x=>!USADAS.has(x.url)).slice(0,6)){ if (await poeFotoUrl(sl,x)){ ok=true; break; } } if (ok && !s.forte) fracas.push(C.slides.indexOf(sl)+1); ok?n++:f++; if (sl.pano) PANO.clear(); }
   b.textContent='Fotos auto'; b.disabled=false; montaTira(); abreSlide();
-  if (todos.length) msg(`Fotos: ${n} colocadas`+(f?`, ${f} sem resultado (use Buscar foto nesses slides)`:'')+'.'+(fracas.length?` Confira ${fracas.length>1?'os slides':'o slide'} ${fracas.join(', ')}: nenhuma foto mostrou bem a cena.`:'')+(gente.length?` ${gente.some(g=>(SUG.get(g.id)||{lista:[]}).lista.length)?'Escolha você a foto de '+gente.map(nomeReal).join(', ')+': as opções já estão no slide.':'Não achei foto livre de '+gente.map(nomeReal).join(', ')+': abra Buscar foto e use o Google.'}`:''), f?'err':'ok');
+  if (todos.length) msg(`Fotos: ${n} colocadas`+(f?`, ${f} sem resultado (use Buscar foto nesses slides)`:'')+'.'+(fracas.length?` Confira ${fracas.length>1?'os slides':'o slide'} ${fracas.join(', ')}: nenhuma foto mostrou bem a cena.`:'')+(gente.length?` ${gente.some(g=>(SUG.get(g.id)||{lista:[]}).lista.length)?'Escolha você a foto de '+gente.map(nomeReal).join(', ')+': as opções já estão no slide.':'Não achei foto livre de '+gente.map(nomeReal).join(', ')+': abra Buscar foto e use o Google.'}`:'')+avisoLimite(), f?'err':'ok');
 }
 $('#autoFotos').onclick=async()=>{ await autoFotos(); vaiPara('slides'); };
 $('#pFoto').onclick=()=>{ slotFoto='f'; $('#arquivo').value=''; $('#arquivo').click(); };

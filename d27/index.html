@@ -143,8 +143,11 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
       <div class="paineis"><div class="colTexto">
         <div class="card">
           <h2>Modelo deste slide</h2>
-          <select id="selLayout" class="sel"></select>
-          <div class="seg" id="segFundoSlide" style="margin-top:10px"><button data-f="">Padrão</button><button data-f="escuro">Escuro</button><button data-f="marrom">Marrom</button><button data-f="claro">Claro</button><button data-f="amarelo">Amarelo</button></div>
+          <select id="selLayout" hidden></select>
+          <div class="modelos" id="modelos" role="group" aria-label="Modelo deste slide"></div>
+          <button class="maisMod" id="maisMod" aria-expanded="false" aria-controls="modelos">Mais modelos</button>
+          <h2 style="margin-top:14px">Cor do fundo</h2>
+          <div class="fundos" id="segFundoSlide" role="group" aria-label="Cor do fundo"><button data-f=""><i style="background:linear-gradient(135deg,#0b0b0c 50%,#f1f0ee 50%)"></i>Padrão</button><button data-f="escuro"><i style="background:#0b0b0c"></i>Escuro</button><button data-f="marrom"><i style="background:#3a2a1b"></i>Marrom</button><button data-f="claro"><i style="background:#f1f0ee"></i>Claro</button><button data-f="amarelo"><i style="background:#FFB21D"></i>Amarelo</button></div>
         </div>
         <div class="card" id="cardCampos" style="display:none">
           <h2>Textos</h2>
@@ -345,7 +348,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 #guardados{display:grid;gap:8px}.guardado{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);text-align:left}.guardado small{color:var(--mut);font-size:13px}#vxAntes{display:none!important}
 #sug{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-bottom:4px}#sug button{flex:0 0 104px;height:132px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#1B150F;position:relative}#sug img{width:100%;height:100%;object-fit:cover;display:block}#sug span{position:absolute;left:0;right:0;bottom:0;font-size:11px;padding:3px 6px;background:rgba(0,0,0,.65);color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}#sug .on,#grade .on{border-color:#FBA122}#sug .vai{opacity:.5}#sug .nao{opacity:.25}
 #busca .lin input{flex:1;min-height:46px;border-radius:999px;border:1px solid var(--line);background:#0B0806;color:var(--tx);padding:0 16px;font:16px "BSC",system-ui}
-#ctlFoto[style*="none"]{display:none!important}#maisFoto summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:12px;min-height:30px}
+#ctlFoto[style*="none"]{display:none!important}.modelos{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px 5px;margin-top:8px}
+.modelos button,.fundos button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 2px;min-width:0;border:0;border-radius:10px;background:none;color:var(--mut);font-size:12px;line-height:1.15;text-align:center}
+.modelos svg{width:39px;height:52px;border-radius:5px;display:block;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
+.modelos button:hover,.fundos button:hover{background:rgba(255,255,255,.06);color:var(--tx)}
+.modelos button.on,.fundos button.on{background:rgba(255,255,255,.09);color:var(--tx)}.modelos button.on svg,.fundos button.on i{box-shadow:0 0 0 2.5px var(--acc)}
+.modelos:not(.tudo) .extra{display:none}.maisMod{border:0;background:none;color:var(--acc2);font-size:14px;min-height:36px;padding:0 4px;margin-top:2px}
+.fundos{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}.fundos i{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.22)}
+#maisFoto summary{cursor:pointer;font-size:14px;color:var(--mut);margin-top:12px;min-height:30px}
 .solta .prev canvas{outline:3px dashed #FBA122;outline-offset:3px}
 /* Monitor: três partes. Slide, textos e, à direita, as fotos. No celular segue tudo em uma coluna. */
 @media(min-width:1280px){
@@ -376,7 +386,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 <script>
 'use strict';
 {
-const VERSAO = 'v2.10';
+const VERSAO = 'v2.11';
 /* =========================================================
    Motor D27 — carrossel 1080×1440 (3:4, formato novo do Instagram)
    ========================================================= */
@@ -817,7 +827,7 @@ function abreSlide(){
   const sl=C.slides[atual];
   $('#nSlide').textContent = `Slide ${atual+1} de ${C.slides.length}` + (atual===C.slides.length-1?' · último (Leia a Legenda)':'');
   const lay = sl.layout||'twitter', LD = D27M.L[lay];
-  $('#selLayout').value = lay;
+  $('#selLayout').value = lay; marcaModelo(lay);
   $('#cardTxt').style.display = LD ? 'none' : '';
   $('#cardCampos').style.display = LD ? '' : 'none';
   if (LD) montaCampos(sl, LD); else { $('#txt').value = sl.texto||''; editorRico($('#txt'), true); atualizaRico($('#txt')); }
@@ -825,7 +835,7 @@ function abreSlide(){
   $('#pRec').style.display = LD && LD.recorte ? '' : 'none';
   $('#pRec').textContent = FOTOS[sl.id+'_r'] ? 'Trocar recorte' : '+ Recorte (PNG)';
   $('#pPin').href = 'https://br.pinterest.com/search/pins/?q='+encodeURIComponent(palavraDe(sl));
-  $$('#segFundoSlide button').forEach(b=>b.classList.toggle('on', (sl.fundo||'')===b.dataset.f));
+  $$('#segFundoSlide button').forEach(b=>{ const on=(sl.fundo||'')===b.dataset.f; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
   $('#pFoto span').textContent = FOTOS[sl.id] ? 'Trocar foto' : 'Galeria';
   $('#tFoto').style.display = sl.foto ? '' : 'none';
   $('#ctlFoto').style.display = sl.foto && FOTOS[sl.id] ? '' : 'none';
@@ -954,11 +964,34 @@ $$('.ferr button').forEach(b=>{
     desenhaAtual(); salva();
   };
 });
+// Desenho de cada modelo, em miniatura: F foto, T título, L linha de texto, E etiqueta, B bloco de cor
+const ICONE=(()=>{
+  const F=(x,y,w,h,r=0)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 30 30" preserveAspectRatio="xMidYMid slice" overflow="hidden"><rect width="30" height="30" fill="#7fa3b3"/><circle cx="21" cy="9" r="3.4" fill="#f6e3b4"/><path d="M-6 30 9 13l9 11 5-6 13 12z" fill="#3e5f6e"/></svg>`, T=(x,y,w,c='#fff')=>`<rect x="${x}" y="${y}" width="${w}" height="2.8" rx=".7" fill="${c}"/>`, L=(x,y,w,c='#9aa5a9')=>`<rect x="${x}" y="${y}" width="${w}" height="1.3" rx=".6" fill="${c}"/>`, E=(x,y,w=8)=>`<rect x="${x}" y="${y}" width="${w}" height="2.8" rx=".7" fill="#FFB21D"/>`, B=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`, V='<path d="M0 14h30v26H0z" fill="#000" opacity=".62"/>', N=(t,x,y,s,c='#FFB21D')=>`<text x="${x}" y="${y}" font-size="${s}" font-weight="800" font-family="BSC,Arial" fill="${c}">${t}</text>`, K='#1b1b1d';
+  const d={
+    'capa':['Capa',F(0,0,30,40)+V+T(3,23,22)+T(3,27,17,'#FFB21D')+L(3,32,19,'#ddd')], 'foto-inteira':['Foto inteira',F(0,0,30,40)+V+E(3,22)+T(3,26.5,20)+L(3,31.5,23,'#ddd')+L(3,34,17,'#ddd')],
+    'miolo':['Foto no meio',E(3,4)+T(3,8.5,20)+F(3,14,24,15)+L(3,32,23)+L(3,34.6,16)], 'foto-baixo':['Foto embaixo',E(3,4)+T(3,8.5,21)+L(3,13.5,17)+F(3,18,24,22)], 'foto-topo':['Foto em cima',F(3,0,24,20)+E(3,23)+T(3,27.5,20)+L(3,32.5,22)+L(3,35,14)],
+    'texto-foto':['Texto na foto',F(0,0,30,40)+B(0,0,30,40,'rgba(0,0,0,.5)')+T(3,11,16)+T(3,15,13)+L(3,21,18,'#eee')+L(3,23.6,16,'#eee')+L(3,26.2,18,'#eee')], 'cor-cheia':['Cor cheia',B(0,0,30,40,'#FFB21D')+T(3,16,22,K)+T(3,20,17,K)+L(3,25.5,20,'#5a3b05')],
+    'texto':['Só texto',E(3,11)+T(3,16,23)+T(3,20,19)+T(3,24,13,'#FFB21D')+L(3,29.5,20)], 'lista':['Lista',T(3,6,17)+[13,20,27].map((y,i)=>B(3,y,4,4,'#FFB21D',.8)+L(9,y+1.4,17-i*2,'#ddd')).join('')], 'numero':['Número',E(3,8)+N('87',2.4,26,16)+L(3,30,22)+L(3,32.6,15)],
+    'pergunta':['Pergunta',T(3,5,21)+T(3,9,14,'#FFB21D')+['A','B','C'].map((t,i)=>B(3,15+i*7,24,5.4,'#33373a',1)+B(3,15+i*7,5,5.4,'#FFB21D',1)+N(t,4.2,19.3+i*7,4.4,K)+L(10,17+i*7,12,'#ddd')).join('')], 'chamada':['Salvar, enviar',B(10,0,10,13,'#FFB21D')+'<path d="M12.5 3h5v7.5L15 8.4l-2.5 2.1z" fill="#1b1b1d"/>'+E(8.5,17,13)+T(8,22,14)+L(9,27.5,12)],
+    'editorial':['Editorial',E(3,5)+T(3,9.5,19)+L(3,14.5,22)+F(3,18,24,10)+L(3,31,20)+L(3,36,10,'#FFB21D')], 'citacao':['Citação',F(0,0,30,40)+B(0,0,30,40,'rgba(0,0,0,.55)')+N('“',2.6,20,18)+L(3,19,21,'#fff')+L(3,22,23,'#fff')+L(3,25,15,'#fff')], 'foto-lado':['Foto ao lado',E(3,4)+T(3,8.5,20)+F(3,14,13,26)+L(18.5,17,9)+L(18.5,19.6,8)+L(18.5,22.2,9)],
+    'fecho':['Fecho',L(3,14,23,'#eee')+L(3,17,20,'#eee')+L(3,22,23,'#eee')+L(3,25,14,'#eee')], 'pronto':['Seguir',B(0,0,30,40,'#f1f0ee')+'<circle cx="11" cy="24" r="5" fill="#2a2a2c"/><path d="M2 40c0-8 4-11 9-11s9 3 9 11z" fill="#2a2a2c"/>'+E(3,6,14)+B(16,21,12,5,'#FFB21D',2.5)], 'twitter':['Twitter','<circle cx="6" cy="9" r="3" fill="#7fa3b3"/>'+L(11,7,11,'#fff')+L(11,9.6,8)+L(3,16,23,'#eee')+L(3,19,20,'#eee')+L(3,22,22,'#eee')+L(3,25,12,'#FFB21D')],
+    'iu-palavra':['Palavra gigante',F(0,0,30,40)+B(0,0,30,40,'rgba(0,0,0,.35)')+N('ABC',1.6,26,15)+L(3,31,20,'#fff')], 'iu-foto':['Foto e frase',F(0,0,30,40)+V+T(3,27,23)+T(3,31,15)], 'iu-texto':['Imagem só texto',E(3,13)+T(3,18,23)+T(3,22,20)+L(3,27.5,15)], 'reels':['Capa de Reels',F(0,0,30,40)+V+'<circle cx="15" cy="13" r="5" fill="rgba(0,0,0,.55)"/><path d="M13.5 10.4v5.2l4.4-2.6z" fill="#fff"/>'+E(3,24)+T(3,28.5,22)+T(3,32.5,16)]};
+  return d; })();
+const COMUNS=['capa','foto-inteira','miolo','foto-baixo','foto-topo','texto-foto','cor-cheia','texto','lista','numero','pergunta','chamada'];
+{ const box=$('#modelos'), se=$('#selLayout'), nomes={twitter:'Twitter (texto e foto opcional)'}; for (const [k,v] of Object.entries(D27M.L)) nomes[k]=v.nome;
+  for (const k of [...COMUNS, ...Object.keys(nomes).filter(k=>!COMUNS.includes(k)&&k!=='twitter'), 'twitter']){ const [rot,des]=ICONE[k]||[nomes[k],''], b=document.createElement('button'); b.type='button'; b.dataset.k=k; b.title=nomes[k]; if (!COMUNS.includes(k)) b.className='extra';
+    b.innerHTML=`<svg viewBox="0 0 30 40" aria-hidden="true"><rect width="30" height="40" fill="#1b1b1d"/>${des}</svg>`; b.append(rot); b.onclick=()=>{ if (se.value===k) return; se.value=k; se.onchange(); }; box.appendChild(b); }
+  $('#maisMod').onclick=()=>abreModelos(!box.classList.contains('tudo')); }
+function abreModelos(v){ $('#modelos').classList.toggle('tudo',v); $('#maisMod').textContent=v?'Menos modelos':'Mais modelos'; $('#maisMod').setAttribute('aria-expanded',v); }
+function marcaModelo(k){ $$('#modelos button').forEach(b=>{ const on=b.dataset.k===k; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); if (!COMUNS.includes(k)) abreModelos(true); }
 // lista de modelos
 { const se=$('#selLayout'); const og=(n)=>{ const g=document.createElement('optgroup'); g.label=n; se.appendChild(g); return g; };
   const g0=og('Carrossel Twitter'); const o0=document.createElement('option'); o0.value='twitter'; o0.textContent='Twitter (texto + foto opcional)'; g0.appendChild(o0);
   const grupos={}; for (const [k,v] of Object.entries(D27M.L)){ const g=grupos[v.grupo]||(grupos[v.grupo]=og(v.grupo)); const o=document.createElement('option'); o.value=k; o.textContent=v.nome; g.appendChild(o); }
   se.onchange=()=>{ const sl=C.slides[atual]; sl.layout=se.value; const LD=D27M.L[se.value];
+    // o texto de apoio muda de nome entre os modelos (texto ou subtítulo): acompanha a troca e volta ao lugar depois
+    if (sl._emp){ const [de,para]=sl._emp; sl[de]=sl[para]; delete sl[para]; delete sl._emp; }
+    if (LD && se.value!=='chamada') for (const [de,para] of [['corpo','subtitulo'],['subtitulo','corpo']]) if (sl[de] && !sl[para] && LD.campos.includes(para) && !LD.campos.includes(de)){ sl[para]=sl[de]; sl._emp=[de,para]; break; }
     if (LD){ if (LD.foto && !LD.fotoOpcional) sl.foto=true; if (!sl.titulo && sl.texto && LD.campos.includes('titulo')) sl.titulo=sl.texto; }
     salva(); montaTira(); abreSlide(); };
 }
